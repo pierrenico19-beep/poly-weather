@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 import markets as m
 import performance
 import public
+import reporting
 import research
 import scanner as s
 import weather as w
@@ -453,6 +454,83 @@ class Checks(unittest.TestCase):
                 dt.now.return_value = self.now
                 s.scan(rows, s.Config())
             self.assertEqual(len(rows), int(recovers))
+
+    def test_period_distinguishes_entries_and_results(self):
+        now = self.now
+        end = now + timedelta(days=1)
+        rows = [
+            self.entry(),
+            dict(
+                self.entry(),
+                entered=(now - timedelta(days=1)).isoformat(),
+                settled=now.isoformat(),
+                pnl="1.984",
+                payout="1",
+            ),
+            dict(
+                self.entry(),
+                reason="crossed",
+                settled=end.isoformat(),
+                payout="0",
+                pnl="-8.016",
+            ),
+            dict(self.entry(), settled=now.isoformat(), payout=".5", pnl="-3.016"),
+            dict(self.entry(), entered=end.isoformat()),
+        ]
+        t = reporting.totals(rows, now, end)
+        self.assertEqual((t["New setups"], t["A observed"], t["B forecast"]), (3, 1, 2))
+        self.assertEqual(
+            (t["Open at cutoff"], t["Settled"], t["Wins"], t["Losses"], t["Split"]),
+            (2, 2, 1, 0, 1),
+        )
+        self.assertEqual(t["Realized net USD"], "-1.0320")
+        self.assertEqual(t["Win rate"], "100.0%")
+
+    def test_weekly_delivery_and_retry(self):
+        state = {"trial_start": self.now.isoformat()}
+        with tempfile.TemporaryDirectory() as temp, patch("scanner.telegram") as send:
+            path = Path(temp)
+            reporting.queue_week(state, self.now)
+            send.side_effect = RuntimeError()
+            with self.assertRaises(RuntimeError):
+                s.deliver(path, [], state)
+            initial = state["document"].copy()
+            reporting.queue_week(state, self.now + timedelta(hours=1))
+            self.assertEqual(initial, state["document"])
+            send.side_effect = None
+            s.deliver(path, [], state)
+            self.assertIn("0 new paper bets", send.call_args.args[0])
+            reporting.queue_week(state, self.now + timedelta(days=1))
+            self.assertNotIn("document", state)
+            monday = datetime(2027, 1, 4, tzinfo=UTC)
+            reporting.queue_week(state, monday)
+            s.deliver(path, [], state)
+            name, payload = send.call_args.args[1]
+            self.assertEqual(name, "paper-week-2026-12-28.csv")
+            self.assertEqual(len(payload.decode("utf-8-sig").splitlines()), 9)
+            self.assertIn(b"Before trial", payload)
+            reporting.queue_week(state, monday + timedelta(hours=5))
+            s.deliver(path, [], state)
+            self.assertEqual(send.call_count, 3)
+            self.assertEqual(s.load(path)[1]["week_start"], "2027-01-04")
+
+    def test_document_request(self):
+        from email.parser import BytesParser
+
+        with (
+            patch.dict("os.environ", TELEGRAM_BOT_TOKEN="mock", TELEGRAM_CHAT_ID="777"),
+            patch("scanner.urllib.request.urlopen") as http,
+        ):
+            http.return_value.__enter__.return_value.read.return_value = b'{"ok":true}'
+            s.telegram("Weekly", ("test.csv", b"test,data"))
+            req = http.call_args.args[0]
+            self.assertTrue(req.full_url.endswith("/sendDocument"))
+            header = "Content-Type: " + req.get_header("Content-type") + "\r\n\r\n"
+            msg = BytesParser().parsebytes(header.encode() + req.data)
+            self.assertEqual(
+                [p.get_payload(decode=True) for p in msg.get_payload()],
+                [b"777", b"Weekly", b"test,data"],
+            )
 
 
 if __name__ == "__main__":

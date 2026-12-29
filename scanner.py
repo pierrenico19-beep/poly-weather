@@ -5,6 +5,7 @@ import csv
 import io
 import json
 import os
+import secrets
 import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -14,6 +15,7 @@ from pathlib import Path
 
 import markets
 import performance
+import reporting
 import weather
 
 OLD_FIELDS = [
@@ -297,8 +299,8 @@ def summary(rows, date, health):
         else "—"
     )
     profits = [float(r["pnl"]) for r in final]
-    daily = sum(float(r["pnl"]) for r in final if r["settled"].startswith(date))
-    count = sum(r["entered"].startswith(date) for r in rows)
+    day = datetime.fromisoformat(date).replace(tzinfo=UTC)
+    period = reporting.recap(reporting.totals(rows, day, day + timedelta(days=1)))
     groups = []
     for reason, name in (("crossed", "A · Crossed"), ("forecast", "B · Forecast")):
         part = [r for r in final if r["reason"] == reason]
@@ -308,29 +310,48 @@ def summary(rows, date, health):
         groups.append(f"{name} · wins {hits} · ${net:+.2f}")
     return (
         f"📊 Weather paper · {date} UTC\n"
-        f"{count} entries · day ${daily:+,.2f} · {len(rows) - len(final)} open\n"
+        f"{period}\n\nAll time through latest scan\n"
         f"Total ${sum(profits):+,.2f} net · {len(final)} settled · wins {rate}\n"
         f"Avg entry {avg} · worst ${min([0] + profits):,.2f}\n{groups[0]}\n{groups[1]}\n{health}"
     )
 
 
-def telegram(message):
+def telegram(message, attachment=None):
     token = os.environ["TELEGRAM_BOT_TOKEN"]
     chat = os.environ["TELEGRAM_CHAT_ID"]
     if not token or not chat:
         raise RuntimeError("Configure both Telegram secrets")
-    body = json.dumps(
-        {
-            "chat_id": chat,
-            "text": message,
-            "link_preview_options": {"is_disabled": True},
-        }
-    ).encode()
+    if attachment is None:
+        method = "sendMessage"
+        mime = "application/json"
+        body = json.dumps(
+            {
+                "chat_id": chat,
+                "text": message,
+                "link_preview_options": {"is_disabled": True},
+            }
+        ).encode()
+    else:
+        filename, content = attachment
+        method = "sendDocument"
+        boundary = "weather" + secrets.token_hex(16)
+        mime = "multipart/form-data; boundary=" + boundary
+        data = io.BytesIO()
+        for key, value in [("chat_id", chat.strip()), ("caption", message)]:
+            data.write(
+                f'--{boundary}\r\nContent-Disposition: form-data; name="{key}"\r\n\r\n{value}\r\n'.encode()
+            )
+        data.write(
+            f'--{boundary}\r\nContent-Disposition: form-data; name="document"; filename="{filename}"\r\nContent-Type: text/csv; charset=utf-8\r\n\r\n'.encode()
+        )
+        data.write(content)
+        data.write(f"\r\n--{boundary}--\r\n".encode())
+        body = data.getvalue()
     try:
         request = urllib.request.Request(
-            f"https://api.telegram.org/bot{token}/sendMessage",
+            f"https://api.telegram.org/bot{token.strip()}/{method}",
             body,
-            {"Content-Type": "application/json"},
+            {"Content-Type": mime},
         )
         with urllib.request.urlopen(request, timeout=15) as response:
             if not json.load(response)["ok"]:
@@ -385,6 +406,16 @@ def deliver(path, rows, state):
         telegram(state["pending"])
         state.pop("pending")
         save(path, rows, state)
+        if state.get("document"):
+            time.sleep(1.1)
+    if state.get("document"):
+        spec = state["document"]
+        filename, content, caption = reporting.weekly(rows, spec, state["trial_start"])
+        telegram(caption, (filename, content))
+        state["week_start"] = spec["start"] if spec["initial"] else spec["end"][:10]
+        state.pop("document")
+        save(path, rows, state)
+        print("Telegram accepted", filename)
 
 
 def main():
@@ -420,6 +451,8 @@ def main():
         if state.get("day") and args.mode == "queue":
             state["pending"] = recap
         state["day"] = today.isoformat()
+    if args.mode == "queue":
+        reporting.queue_week(state, datetime.now(UTC))
     performance.save(args.data, rows, samples, start)
     (args.data / "coverage.md").write_text(report["coverage"], encoding="utf8")
     save(args.data, rows, state)

@@ -15,7 +15,7 @@ python3 -m unittest -q
 if [ ! -d .git ]; then
   git init -b main
   git add -- .github/workflows/weather.yml .gitignore README.md docs/strategy-analysis.md \
-    markets.py performance.py public.py research.py scanner.py test_scanner.py weather.py zones.py persist.sh publish.sh
+    markets.py performance.py reporting.py public.py research.py scanner.py test_scanner.py weather.py zones.py persist.sh publish.sh
   git -c user.name="Weather Scanner" -c user.email="scanner@users.noreply.github.com" commit -m "Add weather scanner and account audit"
 fi
 gh repo create "$repo" --public --source=. --remote=origin --push
