@@ -6,6 +6,8 @@ Wallet study · paper only
 
 0 open · 0 skipped · 0 settled
 
+After Telegram · 0/0 still fillable · 0 settled · net $+0.00
+
 Fresh concentration — 0 open · 0 skipped · 0 settled
 
 Fresh cluster — 0 open · 0 skipped · 0 settled
