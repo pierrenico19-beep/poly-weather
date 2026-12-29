@@ -1,0 +1,323 @@
+"""Single-pass weather screener. Only Telegram delivery has an external side effect."""
+
+import argparse
+import csv
+import io
+import json
+import os
+import time
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+import markets
+import weather
+
+FIELDS = [
+    "condition_id",
+    "entered",
+    "city",
+    "kind",
+    "bucket",
+    "station",
+    "local_time",
+    "cutoff",
+    "price",
+    "depth",
+    "shares",
+    "fee",
+    "reason",
+    "observed",
+    "model",
+    "forecast",
+    "edge",
+    "unit",
+    "asof",
+    "buffer_c",
+    "event",
+    "payout",
+    "pnl",
+    "settled",
+    "sent",
+]
+
+
+@dataclass(frozen=True)
+class Config:
+    start: int = 16
+    buffer: float = 2.0
+    floor: float = 0.75
+    ceiling: float = 0.83
+    shares: int = 10
+
+    def __post_init__(self):
+        if not (
+            0 <= self.start <= 23
+            and 0 < self.buffer <= 15
+            and 0 < self.floor <= self.ceiling < 1
+            and self.shares >= 1
+        ):
+            raise ValueError("Invalid scan parameters")
+
+    @classmethod
+    def env(cls):
+        val = os.environ.get
+        return cls(
+            int(val("START_HOUR", "16")),
+            float(val("BUFFER_C", "2")),
+            float(val("MIN_NO", ".75")),
+            float(val("MAX_NO", ".83")),
+            int(val("PAPER_SHARES", "10")),
+        )
+
+
+def candidate(event, m, book, loc, obs, cfg, now):
+    code, local, midnight, high = loc
+    if now >= midnight or (now - obs.asof).total_seconds() > 5400:
+        return None
+    quote = markets.quote(book, m["conditionId"], now)
+    if quote is None:
+        return None
+    price, depth = quote
+    if (
+        not cfg.floor <= price <= cfg.ceiling
+        or depth < cfg.shares
+        or cfg.shares < float(book["min_order_size"])
+    ):
+        return None
+    if m.get("resolutionSource") and m["resolutionSource"] != event.get(
+        "resolutionSource"
+    ):
+        raise ValueError("different source")
+    margin = cfg.buffer + (0.5 if code == "HKO" else 0)
+    lock = weather.locked(m["groupItemTitle"], high, obs, margin)
+    if lock is None:
+        return None
+    city = event["title"].split(" in ", 1)[1].rsplit(" on ", 1)[0]
+    info = dict(
+        condition_id=m["conditionId"],
+        entered=now.isoformat(),
+        city=city,
+        kind="HIGH" if high else "LOW",
+        bucket=m["groupItemTitle"],
+        station=code,
+        local_time=now.astimezone(local.tzinfo).isoformat(),
+        cutoff=midnight.isoformat(),
+        price=price,
+        depth=round(depth, 6),
+        shares=cfg.shares,
+        fee=markets.fee(m, price, cfg.shares),
+        buffer_c=margin,
+        event=event["slug"],
+        payout="",
+        pnl="",
+        settled="",
+        sent="",
+        **lock,
+    )
+    return {k: str(v) for k, v in info.items()}
+
+
+def scan(rows, cfg):
+    now = datetime.now(UTC)
+    errors = []
+
+    def log(*args):
+        errors.append(" ".join(args))
+        print("Skip:", *args, flush=True)
+
+    markets.settle(rows, now, log)
+    events = markets.discover()
+    listings = list(markets.tokens(events))
+    if not listings:
+        raise RuntimeError("No active markets returned. Check Gamma schema.")
+    locations = {}
+    for event in events:
+        try:
+            loc = markets.location(event, now, cfg.start)
+            if loc:
+                locations[event["id"]] = loc
+        except (ValueError, KeyError, TypeError) as e:
+            log(event["slug"], str(e))
+    stations = {loc[0]: loc[1] for loc in locations.values()}
+    with ThreadPoolExecutor(2) as pool:
+        feed = pool.submit(weather.fetch, stations, log)
+        books = markets.books([t for t, _, _ in listings], log)
+        observations = feed.result()
+    seen = {r["condition_id"] for r in rows}
+    before = len(rows)
+    now = datetime.now(UTC)
+    for token, event, m in listings:
+        loc = locations.get(event["id"])
+        if (
+            not loc
+            or loc[0] not in observations
+            or token not in books
+            or m["conditionId"] in seen
+        ):
+            continue
+        try:
+            row = candidate(event, m, books[token], loc, observations[loc[0]], cfg, now)
+            if row:
+                seen.add(row["condition_id"])
+                rows.append(row)
+        except (ValueError, KeyError, TypeError, IndexError) as e:
+            log(m["slug"], str(e))
+    health = (
+        f"{len(events)} events · {len(books)}/{len(listings)} books · "
+        f"{len(observations)}/{len(stations)} stations · {len(errors)} warnings"
+    )
+    print(health, "·", len(rows) - before, "new setups")
+    if not books or (stations and not observations):
+        raise RuntimeError("Missing entire feed. Check run logs.")
+    return health
+
+
+def card(r):
+    price, shares, fee = map(float, (r["price"], r["shares"], r["fee"]))
+    hours = (
+        datetime.fromisoformat(r["cutoff"]) - datetime.fromisoformat(r["entered"])
+    ).total_seconds() / 3600
+    timing = (
+        f"Resolution ≥{hours:.1f}h · HKO publication"
+        if r["station"] == "HKO"
+        else f"Est. resolution {hours:.1f}–{hours + 1:.1f}h"
+    )
+    u = "°" + r["unit"]
+    return (
+        f"🌡 {r['city']} · {r['kind']} {r['bucket']} · NO {100 * price:.1f}¢\n"
+        f"LOCKED · {r['reason']} · {r['station']} {r['local_time'][5:16].replace('T', ' ')} local\n"
+        f"Observed {float(r['observed']):.2f}{u} · edge {r['edge']}{u} · forecast {float(r['forecast']):.1f}{u}\n"
+        f"{timing} · {float(r['depth']):,.2f} shares at ask\n"
+        f"Paper {shares:g} shares · fee ${fee:.4f} · break-even {price + fee / shares:.2%}\n"
+        f"https://polymarket.com/event/{r['event']}"
+    )
+
+
+def summary(rows, date, health):
+    final = [r for r in rows if r["pnl"]]
+    binary = [r for r in final if float(r["payout"]) in (0, 1)]
+    wins = sum(float(r["payout"]) == 1 for r in binary)
+    rate = f"{wins}/{len(binary)} ({wins / len(binary):.1%})" if binary else "—"
+    avg = (
+        f"{100 * sum(float(r['price']) for r in final) / len(final):.2f}¢"
+        if final
+        else "—"
+    )
+    profits = [float(r["pnl"]) for r in final]
+    daily = sum(float(r["pnl"]) for r in final if r["settled"].startswith(date))
+    count = sum(r["entered"].startswith(date) for r in rows)
+    return (
+        f"📊 Weather paper · {date} UTC\n"
+        f"{count} entries · day ${daily:+,.2f} · {len(rows) - len(final)} open\n"
+        f"Total ${sum(profits):+,.2f} net · {len(final)} settled · wins {rate}\n"
+        f"Avg entry {avg} · worst ${min([0] + profits):,.2f}\n{health}"
+    )
+
+
+def telegram(message):
+    token = os.environ["TELEGRAM_BOT_TOKEN"]
+    chat = os.environ["TELEGRAM_CHAT_ID"]
+    if not token or not chat:
+        raise RuntimeError("Configure both Telegram secrets")
+    body = json.dumps(
+        {
+            "chat_id": chat,
+            "text": message,
+            "link_preview_options": {"is_disabled": True},
+        }
+    ).encode()
+    try:
+        request = urllib.request.Request(
+            f"https://api.telegram.org/bot{token}/sendMessage",
+            body,
+            {"Content-Type": "application/json"},
+        )
+        with urllib.request.urlopen(request, timeout=15) as response:
+            if not json.load(response)["ok"]:
+                raise ValueError()
+    except Exception:  # noqa: BLE001 - suppress token-bearing URLs in all failures
+        raise RuntimeError(
+            "Telegram delivery failed. Check secrets and chat access."
+        ) from None
+
+
+def save(path, rows, state):
+    path.mkdir(exist_ok=True, parents=True)
+    stream = io.StringIO(newline="")
+    writer = csv.DictWriter(stream, fieldnames=FIELDS, lineterminator="\n")
+    writer.writeheader()
+    writer.writerows(rows)
+    for name, content in [
+        ("ledger.csv", stream.getvalue()),
+        ("summary.json", json.dumps(state, indent=2) + "\n"),
+    ]:
+        tmp = path / (name + ".tmp")
+        tmp.write_text(content, encoding="utf8")
+        tmp.replace(path / name)
+
+
+def load(path):
+    ledger = path / "ledger.csv"
+    status = path / "summary.json"
+    rows = []
+    if ledger.exists():
+        with ledger.open(encoding="utf8", newline="") as stream:
+            reader = csv.DictReader(stream)
+            if reader.fieldnames != FIELDS:
+                raise ValueError("Unrecognized CSV header")
+            rows = list(reader)
+    state = json.loads(status.read_text()) if status.exists() else {}
+    return rows, state
+
+
+def deliver(path, rows, state):
+    pending = [r for r in rows if not r["sent"]]
+    for r in pending:
+        telegram(card(r))
+        r["sent"] = datetime.now(UTC).isoformat()
+        save(path, rows, state)
+        time.sleep(1.1)
+    if state.get("pending"):
+        telegram(state["pending"])
+        state.pop("pending")
+        save(path, rows, state)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "mode",
+        choices=["dry-run", "paper", "queue", "deliver"],
+        nargs="?",
+        default="dry-run",
+    )
+    parser.add_argument("--data", type=Path, default=Path("data"))
+    args = parser.parse_args()
+    rows, state = load(args.data)
+    if args.mode == "deliver":
+        deliver(args.data, rows, state)
+        return
+    before = len(rows)
+    health = scan(rows, Config.env())
+    today = datetime.now(UTC).date()
+    date = (today - timedelta(days=1)).isoformat()
+    recap = summary(rows, date, health)
+    if args.mode != "queue":
+        for row in rows[before:]:
+            print(card(row))
+            row["sent"] = "console"
+        print(recap)
+    if args.mode == "dry-run":
+        return
+    if state.get("day") != today.isoformat() and not state.get("pending"):
+        if state.get("day") and args.mode == "queue":
+            state["pending"] = recap
+        state["day"] = today.isoformat()
+    save(args.data, rows, state)
+
+
+if __name__ == "__main__":
+    main()
