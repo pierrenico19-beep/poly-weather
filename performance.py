@@ -210,7 +210,16 @@ def save(path, rows, samples, start):
 
 
 def coverage(
-    events, listings, books, zones, locations, observations, sources, skips, start
+    events,
+    listings,
+    books,
+    zones,
+    locations,
+    observations,
+    sources,
+    skips,
+    start,
+    now=None,
 ):
     """Show every discovered city. Keep times out of Git when coverage is unchanged."""
     from collections import Counter, defaultdict
@@ -241,6 +250,8 @@ def coverage(
             counts[key]["books"] += 1
         loc = locations.get(event["id"])
         if loc:
+            if now and not markets.fresh(books.get(token), market["conditionId"], now):
+                counts[key]["stale"] += 1
             if loc[0] in observations:
                 statuses[key].add("In window")
                 counts[key]["window"] += 1
@@ -276,6 +287,8 @@ def coverage(
         status = ", ".join(sorted(statuses[city])) or (
             "Outside window" if c["total"] else "No orderable outcomes"
         )
+        if c["stale"]:
+            status += f" · {c['stale']} books unavailable or stale"
         name = city.replace("-", " ").title() if city != "nyc" else "NYC"
         lines.append(
             f"| {name} | {', '.join(sorted(stations[city]))} | {zones.get(city, 'Unverified')} | {c['highest']} | {c['lowest']} | {c['books']}/{c['total']} | {status} |"

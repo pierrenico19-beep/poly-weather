@@ -434,6 +434,26 @@ class Checks(unittest.TestCase):
         with self.assertRaises(ValueError):
             m.location(unknown, self.now, 16)
 
+    def test_stale_refresh_and_confirm(self):
+        for recovers in [True, False]:
+            rows = []
+            stale = {"N": dict(self.book, timestamp=0)}
+            valid = {"N": self.book}
+            with (
+                patch("scanner.time.sleep"),
+                patch("scanner.datetime", wraps=datetime) as dt,
+                patch("markets.discover", return_value=[self.event]),
+                patch(
+                    "markets.books",
+                    side_effect=[stale, valid if recovers else stale, valid],
+                ),
+                patch("markets.settle"),
+                patch("weather.fetch", return_value={"KLGA": self.obs}),
+            ):
+                dt.now.return_value = self.now
+                s.scan(rows, s.Config())
+            self.assertEqual(len(rows), int(recovers))
+
 
 if __name__ == "__main__":
     unittest.main()

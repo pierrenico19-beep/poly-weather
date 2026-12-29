@@ -219,11 +219,18 @@ def books(ids, log):
         }
 
 
+def fresh(book, cid, now):
+    try:
+        return (
+            book["market"] == cid
+            and -30 <= now.timestamp() - float(book["timestamp"]) / 1000 <= 180
+        )
+    except (KeyError, TypeError, ValueError):
+        return False
+
+
 def quote(book, cid, now):
-    if (
-        book["market"] != cid
-        or not -30 <= now.timestamp() - float(book["timestamp"]) / 1000 <= 180
-    ):
+    if not fresh(book, cid, now):
         raise ValueError("wrong or stale book")
     asks = [
         (float(x["price"]), float(x["size"]))

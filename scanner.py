@@ -170,6 +170,24 @@ def scan(rows, cfg, samples=None, report=None):
     seen = {r["condition_id"] for r in rows}
     before = len(rows)
     now = datetime.now(UTC)
+    retry = {
+        token: m["conditionId"]
+        for token, event, m in listings
+        if event["id"] in locations
+        and not markets.fresh(books.get(token), m["conditionId"], now)
+    }
+    if retry:
+        second = markets.books(list(retry), log)
+        now = datetime.now(UTC)
+        recovered = {
+            token: b
+            for token, b in second.items()
+            if token in retry and markets.fresh(b, retry[token], now)
+        }
+        books.update(recovered)
+        print(
+            f"Rechecked {len(retry)} missing or stale books, recovered {len(recovered)}"
+        )
     if samples is not None:
         for event in events:
             loc = locations.get(event["id"])
@@ -221,6 +239,7 @@ def scan(rows, cfg, samples=None, report=None):
         sources,
         skips,
         cfg.start,
+        now,
     )
     if report is not None:
         report["coverage"] = details
