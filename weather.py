@@ -14,12 +14,26 @@ HKO = "https://data.weather.gov.hk/weatherAPI/hko_data/regional-weather/latest_s
 OM = "https://api.open-meteo.com/v1/forecast"
 
 
+MODELS = {
+    "ECMWF": "ecmwf_ifs",
+    "GFS": "gfs_seamless",
+    "ICON": "icon_seamless",
+    "MF": "meteofrance_seamless",
+}
+
+
+@dataclass(frozen=True)
+class Projection:
+    day: list
+    remaining: list
+    error: float  # Observed minus modeled at the most recent observation.
+
+
 @dataclass(frozen=True)
 class Weather:
     observed: list
-    model_day: list
-    remaining: list
     asof: datetime
+    models: dict[str, Projection]
 
 
 def batches(items, size):
@@ -31,7 +45,7 @@ def routine_temp(row):
     raw = row["rawOb"].strip()
     if row.get("metarType") == "SPECI" or raw.startswith("SPECI"):
         return None
-    remark = re.search(r"\bT([01])(\d{3})(?:\d{4})?\b", raw)
+    remark = re.search(r"\bT([01])(\d{3})\d{4}\b", raw)
     if remark:
         return int(remark[2]) / 10 * (-1 if remark[1] == "1" else 1)
     body = re.search(
@@ -77,21 +91,32 @@ def hk(now):
     return [float(low), float(high)], stamp, 22.302, 114.174
 
 
-def combine(observation, hourly, now):
+def combine(observation, hourly, now, *, station=True):
     obs, stamp, _, _ = observation
     midnight = now.replace(hour=0, minute=0, second=0, microsecond=0)
     start = math.floor(midnight.timestamp() / 3600)
     end = math.ceil((midnight + timedelta(days=1)).timestamp() / 3600)
     current = math.floor(now.timestamp() / 3600)
-    series = dict(zip(hourly["time"], hourly["temperature_2m"], strict=True))
-    # Bracket partial hours, including half-hour zones and the last hour before midnight.
-    day = [series[h * 3600] for h in range(start, current + 1)]
-    future = [series[h * 3600] for h in range(current, end + 1)]
-    if not all(
-        isinstance(t, (float, int)) and -90 < t < 65 for t in obs + day + future
-    ):
-        raise ValueError("invalid weather")
-    return Weather(obs, day, future, stamp)
+    times = hourly["time"]
+    if len(set(times)) != len(times) or not obs:
+        raise ValueError("invalid time series")
+    models = {}
+    for name, slug in MODELS.items():
+        series = dict(zip(times, hourly["temperature_2m_" + slug], strict=True))
+        day = [series[h * 3600] for h in range(start, current + 1)]
+        future = [series[h * 3600] for h in range(current, end + 1)]
+        if not all(
+            isinstance(t, (float, int)) and -90 < t < 65 for t in obs + day + future
+        ):
+            raise ValueError("incomplete model or station data")
+        bias = 0.0
+        if station:
+            # Interpolate to the actual station report minute, including fractional-hour zones.
+            hour, second = divmod(int(stamp.timestamp()), 3600)
+            a, b = series[hour * 3600], series[(hour + 1) * 3600]
+            bias = obs[-1] - (a + (b - a) * second / 3600)
+        models[name] = Projection(day, future, bias)
+    return Weather(obs, stamp, models)
 
 
 def fetch(stations, log):
@@ -128,6 +153,7 @@ def fetch(stations, log):
                 past_days=1,
                 forecast_days=2,
                 hourly="temperature_2m",
+                models=",".join(MODELS.values()),
                 timeformat="unixtime",
                 timezone="GMT",
             )
@@ -146,7 +172,9 @@ def fetch(stations, log):
                     or abs(model["longitude"] - obs[3]) > 0.25
                 ):
                     raise ValueError("grid mismatch")
-                result[code] = combine(obs, model["hourly"], stations[code])
+                result[code] = combine(
+                    obs, model["hourly"], stations[code], station=code != "HKO"
+                )
             except (ValueError, KeyError, TypeError) as e:
                 log(code, str(e))
     return result
@@ -169,30 +197,50 @@ def bounds(label):
     raise ValueError("unknown temperature bucket")
 
 
-def locked(label, high, w, buffer_c):
-    lo, hi, u = bounds(label)
-    scale = 1.8 if u == "F" else 1
-    offset = 32 if u == "F" else 0
+def extremes(w, high):
+    if set(w.models) != set(MODELS):
+        raise ValueError("Four complete models required")
     extreme = max if high else min
-    seen, model, left = [
-        extreme(xs) * scale + offset for xs in (w.observed, w.model_day, w.remaining)
-    ]
-    margin = buffer_c * scale
-    # A recorded high cannot fall. A recorded low cannot rise.
-    if (high and seen >= hi + margin) or (not high and seen <= lo - margin):
+    return {name: extreme(w.models[name].remaining) for name in MODELS}
+
+
+def locked(label, high, w, buffer_c, max_spread=2.0, provisional=False):
+    lo, hi, u = bounds(label)
+    scale = 1.8 if u == "F" else 1.0
+    offset = 32 if u == "F" else 0.0
+    extreme = max if high else min
+    seen = extreme(w.observed)
+    peaks = extremes(w, high)
+    model = extreme(extreme(f.day) for f in w.models.values())
+    left = extreme(peaks.values())
+    spread = max(peaks.values()) - min(peaks.values())
+    # Only shift predictions toward the dangerous side. Never relax the raw bound.
+    guarded = extreme(
+        peaks[name] + extreme(0.0, w.models[name].error) for name in MODELS
+    )
+    bound = extreme(seen, model, guarded)
+    low_c, high_c = (lo - offset) / scale, (hi - offset) / scale
+    crossed = seen >= high_c + buffer_c if high else seen <= low_c - buffer_c
+    forecast = bound <= low_c - buffer_c if high else bound >= high_c + buffer_c
+    if crossed and not provisional:
         reason, edge = "crossed", hi if high else lo
-    elif (high and max(seen, model, left) <= lo - margin) or (
-        not high and min(seen, model, left) >= hi + margin
-    ):
+    elif forecast and spread <= max_spread:
         reason, edge = "forecast", lo if high else hi
     else:
         return None
+
+    def convert(x):
+        return round(x * scale + offset, 3)
+
     return {
         "reason": reason,
         "edge": edge,
         "unit": u,
-        "observed": round(seen, 3),
-        "forecast": round(left, 3),
-        "model": round(model, 3),
+        "observed": convert(seen),
+        "forecast": convert(left),
+        "model": convert(model),
         "asof": w.asof.isoformat(),
+        "guarded": convert(guarded),
+        "spread_c": round(spread, 3),
+        **{k.lower(): convert(v) for k, v in peaks.items()},
     }

@@ -41,9 +41,10 @@ jobs:
         env:
           START_HOUR: ${{ vars.START_HOUR || '16' }}
           BUFFER_C: ${{ vars.BUFFER_C || '2' }}
+          MAX_SPREAD_C: ${{ vars.MAX_SPREAD_C || '2' }}
           PAPER_SHARES: ${{ vars.PAPER_SHARES || '10' }}
-          MIN_NO: ${{ vars.MIN_NO || '0.75' }}
-          MAX_NO: ${{ vars.MAX_NO || '0.83' }}
+          MIN_NO: ${{ vars.MIN_NO || '0' }}
+          MAX_NO: ${{ vars.MAX_NO || '0.90' }}
         run: |
           python3 -m unittest -q
           python3 scanner.py "${{ steps.channel.outputs.mode }}"

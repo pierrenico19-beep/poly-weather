@@ -13,9 +13,10 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import markets
+import performance
 import weather
 
-FIELDS = [
+OLD_FIELDS = [
     "condition_id",
     "entered",
     "city",
@@ -44,19 +45,24 @@ FIELDS = [
 ]
 
 
+FIELDS = OLD_FIELDS + ["ecmwf", "gfs", "icon", "mf", "spread_c", "guarded", "version"]
+
+
 @dataclass(frozen=True)
 class Config:
     start: int = 16
     buffer: float = 2.0
-    floor: float = 0.75
-    ceiling: float = 0.83
+    floor: float = 0.0
+    ceiling: float = 0.90
     shares: int = 10
+    spread: float = 2.0
 
     def __post_init__(self):
         if not (
             0 <= self.start <= 23
             and 0 < self.buffer <= 15
-            and 0 < self.floor <= self.ceiling < 1
+            and 0 <= self.floor < self.ceiling <= 1
+            and 0 <= self.spread <= 10
             and self.shares >= 1
         ):
             raise ValueError("Invalid scan parameters")
@@ -67,9 +73,10 @@ class Config:
         return cls(
             int(val("START_HOUR", "16")),
             float(val("BUFFER_C", "2")),
-            float(val("MIN_NO", ".75")),
-            float(val("MAX_NO", ".83")),
+            float(val("MIN_NO", "0")),
+            float(val("MAX_NO", ".90")),
             int(val("PAPER_SHARES", "10")),
+            float(val("MAX_SPREAD_C", "2")),
         )
 
 
@@ -82,7 +89,7 @@ def candidate(event, m, book, loc, obs, cfg, now):
         return None
     price, depth = quote
     if (
-        not cfg.floor <= price <= cfg.ceiling
+        not cfg.floor <= price < cfg.ceiling
         or depth < cfg.shares
         or cfg.shares < float(book["min_order_size"])
     ):
@@ -91,8 +98,12 @@ def candidate(event, m, book, loc, obs, cfg, now):
         "resolutionSource"
     ):
         raise ValueError("different source")
+    if m.get("description") != event["description"]:
+        raise ValueError("different rules")
     margin = cfg.buffer + (0.5 if code == "HKO" else 0)
-    lock = weather.locked(m["groupItemTitle"], high, obs, margin)
+    lock = weather.locked(
+        m["groupItemTitle"], high, obs, margin, cfg.spread, provisional=code == "HKO"
+    )
     if lock is None:
         return None
     city = event["title"].split(" in ", 1)[1].rsplit(" on ", 1)[0]
@@ -115,12 +126,13 @@ def candidate(event, m, book, loc, obs, cfg, now):
         pnl="",
         settled="",
         sent="",
+        version="2",
         **lock,
     )
     return {k: str(v) for k, v in info.items()}
 
 
-def scan(rows, cfg):
+def scan(rows, cfg, samples=None):
     now = datetime.now(UTC)
     errors = []
 
@@ -129,6 +141,8 @@ def scan(rows, cfg):
         print("Skip:", *args, flush=True)
 
     markets.settle(rows, now, log)
+    if samples is not None:
+        performance.resolve(samples, now)
     events = markets.discover()
     listings = list(markets.tokens(events))
     if not listings:
@@ -149,6 +163,12 @@ def scan(rows, cfg):
     seen = {r["condition_id"] for r in rows}
     before = len(rows)
     now = datetime.now(UTC)
+    if samples is not None:
+        for event in events:
+            loc = locations.get(event["id"])
+            if loc and loc[0] in observations:
+                performance.record(samples, event, loc, observations[loc[0]], now)
+    pending = {}
     for token, event, m in listings:
         loc = locations.get(event["id"])
         if (
@@ -161,13 +181,32 @@ def scan(rows, cfg):
         try:
             row = candidate(event, m, books[token], loc, observations[loc[0]], cfg, now)
             if row:
-                seen.add(row["condition_id"])
-                rows.append(row)
+                pending[token] = (row, event, m, loc)
         except (ValueError, KeyError, TypeError, IndexError) as e:
             log(m["slug"], str(e))
+    if pending:
+        # Check a second live snapshot before recording the simulated fill.
+        time.sleep(1)
+        refreshed = markets.books(list(pending), log)
+        confirmed = datetime.now(UTC)
+        for token, (initial, event, m, loc) in pending.items():
+            if m["conditionId"] in seen or token not in refreshed:
+                continue
+            try:
+                book = refreshed[token]
+                if float(book["timestamp"]) < float(books[token]["timestamp"]):
+                    continue
+                row = candidate(
+                    event, m, book, loc, observations[loc[0]], cfg, confirmed
+                )
+                if row and float(row["price"]) <= float(initial["price"]):
+                    seen.add(row["condition_id"])
+                    rows.append(row)
+            except (ValueError, KeyError, TypeError, IndexError) as e:
+                log(m["slug"], str(e))
     health = (
         f"{len(events)} events · {len(books)}/{len(listings)} books · "
-        f"{len(observations)}/{len(stations)} stations · {len(errors)} warnings"
+        f"{len(observations)}/{len(stations)} stations × 4 models · {len(errors)} warnings"
     )
     print(health, "·", len(rows) - before, "new setups")
     if not books or (stations and not observations):
@@ -186,12 +225,23 @@ def card(r):
         else f"Est. resolution {hours:.1f}–{hours + 1:.1f}h"
     )
     u = "°" + r["unit"]
+    models = ""
+    label = "A · OBSERVED CROSSING" if r["reason"] == "crossed" else "B · FORECAST ONLY"
+    if r.get("version") == "2":
+        values = " · ".join(f"{k} {float(r[k.lower()]):.1f}" for k in weather.MODELS)
+        models = f"{values}{u}\n"
+        if r["reason"] == "forecast":
+            models += f"Adjusted {float(r['guarded']):.1f}{u} · spread {float(r['spread_c']):.1f}°C\n"
+    netwin = shares * (1 - price) - fee
+    risk = price * shares + fee
     return (
         f"🌡 {r['city']} · {r['kind']} {r['bucket']} · NO {100 * price:.1f}¢\n"
-        f"LOCKED · {r['reason']} · {r['station']} {r['local_time'][5:16].replace('T', ' ')} local\n"
+        f"{label} · {r['station']} {r['local_time'][5:16].replace('T', ' ')} local\n"
         f"Observed {float(r['observed']):.2f}{u} · edge {r['edge']}{u} · forecast {float(r['forecast']):.1f}{u}\n"
+        f"{models}"
         f"{timing} · {float(r['depth']):,.2f} shares at ask\n"
         f"Paper {shares:g} shares · fee ${fee:.4f} · break-even {price + fee / shares:.2%}\n"
+        f"Win +${netwin:.2f} · loss −${risk:.2f}\n"
         f"https://polymarket.com/event/{r['event']}"
     )
 
@@ -209,11 +259,18 @@ def summary(rows, date, health):
     profits = [float(r["pnl"]) for r in final]
     daily = sum(float(r["pnl"]) for r in final if r["settled"].startswith(date))
     count = sum(r["entered"].startswith(date) for r in rows)
+    groups = []
+    for reason, name in (("crossed", "A · Crossed"), ("forecast", "B · Forecast")):
+        part = [r for r in final if r["reason"] == reason]
+        decided = [float(r["payout"]) for r in part if float(r["payout"]) in (0, 1)]
+        hits = f"{int(sum(decided))}/{len(decided)}" if decided else "—"
+        net = sum(float(r["pnl"]) for r in part)
+        groups.append(f"{name} · wins {hits} · ${net:+.2f}")
     return (
         f"📊 Weather paper · {date} UTC\n"
         f"{count} entries · day ${daily:+,.2f} · {len(rows) - len(final)} open\n"
         f"Total ${sum(profits):+,.2f} net · {len(final)} settled · wins {rate}\n"
-        f"Avg entry {avg} · worst ${min([0] + profits):,.2f}\n{health}"
+        f"Avg entry {avg} · worst ${min([0] + profits):,.2f}\n{groups[0]}\n{groups[1]}\n{health}"
     )
 
 
@@ -266,9 +323,13 @@ def load(path):
     if ledger.exists():
         with ledger.open(encoding="utf8", newline="") as stream:
             reader = csv.DictReader(stream)
-            if reader.fieldnames != FIELDS:
+            if reader.fieldnames not in (FIELDS, OLD_FIELDS):
                 raise ValueError("Unrecognized CSV header")
             rows = list(reader)
+            if reader.fieldnames == OLD_FIELDS:
+                for row in rows:
+                    row.update({k: "" for k in FIELDS if k not in row})
+                    row["version"] = "1"
     state = json.loads(status.read_text()) if status.exists() else {}
     return rows, state
 
@@ -301,7 +362,9 @@ def main():
         deliver(args.data, rows, state)
         return
     before = len(rows)
-    health = scan(rows, Config.env())
+    start = state.setdefault("trial_start", datetime.now(UTC).isoformat())
+    samples = performance.load(args.data)
+    health = scan(rows, Config.env(), samples)
     today = datetime.now(UTC).date()
     date = (today - timedelta(days=1)).isoformat()
     recap = summary(rows, date, health)
@@ -316,6 +379,7 @@ def main():
         if state.get("day") and args.mode == "queue":
             state["pending"] = recap
         state["day"] = today.isoformat()
+    performance.save(args.data, rows, samples, start)
     save(args.data, rows, state)
 
 

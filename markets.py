@@ -46,6 +46,17 @@ def location(event, now, start):
     source = event.get("resolutionSource") or ""
     if source.startswith(AWC + "?") and "routine" in event["description"]:
         (code,) = parse_qs(urlsplit(source).query)["ids"]
+        rules = event["description"]
+        if not all(
+            x in rules
+            for x in (
+                f"({code})",
+                "SPECI",
+                "nearest whole degree",
+                match[1] + " temperature",
+            )
+        ):
+            raise ValueError("unsupported station rules")
         if not re.fullmatch("[A-Z]{4}", code):
             raise ValueError("unknown ICAO")
     elif match[2] == "hong-kong" and "Hong Kong Observatory" in event["description"]:
@@ -63,6 +74,7 @@ def tokens(events):
         for m in event["markets"]:
             if (
                 m.get("closed")
+                or m.get("resolutionStatus", "active") != "active"
                 or not m.get("active")
                 or not m.get("acceptingOrders")
                 or not m.get("enableOrderBook")
@@ -106,6 +118,11 @@ def quote(book, cid, now):
     price = min(p for p, _ in asks)
     if not 0 < price < 1:
         return None
+    if any(
+        float(b["size"]) > 0 and float(b["price"]) >= price
+        for b in book.get("bids", [])
+    ):
+        raise ValueError("crossed order book")
     return price, sum(q for p, q in asks if p == price)
 
 

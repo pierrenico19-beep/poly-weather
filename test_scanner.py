@@ -7,6 +7,7 @@ from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
 import markets as m
+import performance
 import public
 import research
 import scanner as s
@@ -28,11 +29,14 @@ class Checks(unittest.TestCase):
             "clobTokenIds": '["N","Y"]',
             "slug": "bucket",
         }
+        self.market["description"] = (
+            "highest temperature routine METAR (KLGA) SPECI nearest whole degree"
+        )
         self.event = {
             "id": "1",
             "title": "Highest temperature in NYC on December 29?",
             "slug": "highest-temperature-in-nyc-on-december-29-2026",
-            "description": "routine METAR",
+            "description": self.market["description"],
             "resolutionSource": w.AWC + "?ids=KLGA",
             "markets": [self.market],
         }
@@ -46,7 +50,9 @@ class Checks(unittest.TestCase):
                 {"price": 0.80, "size": 4},
             ],
         }
-        self.obs = w.Weather([1, 5], [6, 4], [2, 1], self.now)
+        self.obs = w.Weather(
+            [1, 5], self.now, {k: w.Projection([6, 4], [2, 1], 0.0) for k in w.MODELS}
+        )
 
     def entry(self):
         return s.candidate(
@@ -83,9 +89,9 @@ class Checks(unittest.TestCase):
             w.locked("-2°C or below", False, self.obs, 2)["reason"], "forecast"
         )
         self.assertIsNone(w.locked("8°C", True, self.obs, 2))
-        self.obs.remaining.append(12)
+        self.obs.models["MF"].remaining.append(12)
         self.assertIsNone(w.locked("9°C or higher", True, self.obs, 2))
-        self.obs.remaining.append(-6)
+        self.obs.models["MF"].remaining.append(-6)
         self.assertIsNone(w.locked("-2°C or below", False, self.obs, 2))
 
     def test_station(self):
@@ -117,11 +123,11 @@ class Checks(unittest.TestCase):
         start = local.replace(hour=0).timestamp()
         series = {
             "time": [start + 3600 * i for i in range(26)],
-            "temperature_2m": [1] * 26,
+            **{"temperature_2m_" + name: [1] * 26 for name in w.MODELS.values()},
         }
         data = w.combine(([1], local, 0, 0), series, local)
-        self.assertEqual(len(data.model_day), 22)
-        self.assertEqual(len(data.remaining), 5)
+        self.assertEqual(len(data.models["MF"].day), 22)
+        self.assertEqual(len(data.models["MF"].remaining), 5)
 
     def test_local(self):
         self.assertIsNone(m.location(self.event, self.now - timedelta(hours=2), 16))
@@ -160,9 +166,9 @@ class Checks(unittest.TestCase):
         self.assertIsNone(self.entry())
 
     def test_price_boundaries(self):
-        for price in [0.74, 0.75, 0.83, 0.84]:
+        for price in [0, 0.01, 0.69, 0.74, 0.75, 0.83, 0.84, 0.899, 0.90, 0.91]:
             self.book["asks"] = [{"price": price, "size": 10}]
-            self.assertEqual(bool(self.entry()), price in [0.75, 0.83])
+            self.assertEqual(bool(self.entry()), 0 < price < 0.9)
         self.book["timestamp"] -= 181000
         with self.assertRaises(ValueError):
             self.entry()
@@ -207,6 +213,7 @@ class Checks(unittest.TestCase):
     def test_scan_repeated(self):
         rows = []
         with (
+            patch("scanner.time.sleep"),
             patch("scanner.datetime", wraps=datetime) as dt,
             patch("markets.discover", return_value=[self.event]),
             patch("markets.books", return_value={"N": self.book}),
@@ -244,6 +251,126 @@ class Checks(unittest.TestCase):
         cohorts, _, d, _ = research.analyze(a)
         self.assertEqual(d[17], 1)
         self.assertEqual(cohorts["All"][0]["pnl"], -8)
+
+    def test_consensus_and_bias(self):
+        # A dissenting forecast vetoes a high or low even when the raw spread is small.
+        self.obs.models["ICON"] = w.Projection([6], [2, 7], 0.0)
+        self.assertIsNone(w.locked("9°C", True, self.obs, 2, 10))
+        self.obs.models["ICON"] = w.Projection([6], [1, 2], 5.0)
+        self.assertIsNone(w.locked("9°C", True, self.obs, 2))
+        self.obs.models["ICON"] = w.Projection([6], [1, 2], -3.0)
+        self.assertIsNone(w.locked("-2°C", False, self.obs, 2))
+        self.assertIsNotNone(w.locked("9°C", True, self.obs, 2))
+
+    def test_disagreement_and_missing(self):
+        self.obs.models["GFS"] = w.Projection([6], [4.1], 0.0)
+        self.assertIsNone(w.locked("18°C", True, self.obs, 2))
+        self.assertEqual(w.locked("1°C", True, self.obs, 2)["reason"], "crossed")
+        self.assertIsNone(w.locked("1°C", True, self.obs, 2, provisional=True))
+        del self.obs.models["GFS"]
+        with self.assertRaises(ValueError):
+            w.locked("18°C", True, self.obs, 2)
+
+    def test_half_hour_bias(self):
+        stamp = self.now - timedelta(minutes=30)
+        times = [
+            int(self.now.replace(hour=0).timestamp()) + i * 3600 for i in range(25)
+        ]
+        series = {
+            "time": times,
+            **{"temperature_2m_" + name: list(range(25)) for name in w.MODELS.values()},
+        }
+        obs = w.combine(([23], stamp, 0, 0), series, self.now)
+        self.assertAlmostEqual(obs.models["MF"].error, 1.5)
+        series["temperature_2m_gfs_seamless"][-1] = None
+        with self.assertRaises(ValueError):
+            w.combine(([23], stamp, 0, 0), series, self.now)
+
+    def test_mismatched_rules(self):
+        self.market["description"] = "A different station"
+        with self.assertRaises(ValueError):
+            self.entry()
+        self.event["resolutionSource"] = w.AWC + "?ids=KJFK"
+        with self.assertRaises(ValueError):
+            m.location(self.event, self.now, 16)
+
+    def test_confirmation_worse(self):
+        rows = []
+        worse = dict(self.book, asks=[{"price": 0.81, "size": 20}])
+        with (
+            patch("scanner.time.sleep"),
+            patch("scanner.datetime", wraps=datetime) as dt,
+            patch("markets.discover", return_value=[self.event]),
+            patch(
+                "markets.books", side_effect=[{"N": self.book}, {"N": worse}]
+            ) as quotes,
+            patch("markets.settle"),
+            patch("weather.fetch", return_value={"KLGA": self.obs}),
+        ):
+            dt.now.return_value = self.now
+            s.scan(rows, s.Config())
+            self.assertEqual(quotes.call_count, 2)
+        self.assertEqual(rows, [])
+
+    def test_inverted_book(self):
+        self.book["bids"] = [{"price": ".801", "size": "2"}]
+        with self.assertRaises(ValueError):
+            self.entry()
+
+    def test_legacy_schema(self):
+        with tempfile.TemporaryDirectory() as d:
+            directory = Path(d)
+            row = self.entry()
+            (directory / "ledger.csv").write_text(
+                ",".join(s.OLD_FIELDS)
+                + "\n"
+                + ",".join(row[k] for k in s.OLD_FIELDS)
+                + "\n"
+            )
+            rows, state = s.load(directory)
+            self.assertEqual(rows[0]["version"], "1")
+            s.save(directory, rows, state)
+            self.assertEqual(s.load(directory)[0], rows)
+
+    def test_forecast_freeze_and_score(self):
+        samples = {}
+        loc = m.location(self.event, self.now, 16)
+        for _ in range(2):
+            performance.record(samples, self.event, loc, self.obs, self.now)
+            self.obs.models["MF"].remaining.append(30)
+        row = samples[self.event["slug"]]
+        self.assertEqual(row["MF"], "2")
+        market = dict(
+            self.market,
+            closed=True,
+            resolutionStatus="resolved",
+            outcomePrices='["0","1"]',
+            groupItemTitle="40°F to 41°F",
+        )
+        final = dict(self.event, closed=True, markets=[market])
+        with patch("markets.get", return_value=final) as fetch:
+            performance.resolve(samples, self.now)
+            fetch.assert_not_called()
+            performance.resolve(samples, self.now + timedelta(hours=9))
+            fetch.assert_called_once()
+        self.assertTrue(performance.correct(row, "MF"))
+        self.assertIsNone(performance.winner(dict(final, markets=[market, market])))
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d)
+            performance.save(path, [], samples, self.now.isoformat())
+            self.assertEqual(samples, performance.load(path))
+            self.assertIn("1/1 (100.0%)", (path / "trial.md").read_text())
+
+    def test_trial_window(self):
+        row = self.entry()
+        row.update(pnl="1.984", payout="1", settled=self.now.isoformat())
+        later = dict(row, entered=(self.now + timedelta(days=90)).isoformat())
+        report = performance.report([row, later], {}, self.now.isoformat())
+        self.assertIn("B · 75 to 83¢ | 0 | 1 | 1/1 (100.0%) | 80.16%", report)
+        self.assertIn("B · Forecast · wins 1/1", s.summary([row], "2026-12-29", "ok"))
+        self.assertEqual(performance.band(0.899), performance.BANDS[3])
+        self.assertIn("FORECAST ONLY", s.card(row))
+        self.assertIn("ECMWF", s.card(row))
 
 
 if __name__ == "__main__":

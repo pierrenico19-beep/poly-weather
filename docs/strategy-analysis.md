@@ -15,6 +15,7 @@ Economic P&L including other income is $11,790.79. The headline resembles gross 
 | Daily temperature | 2534 | 1924 | 96.23¢ | 95.82¢ | 2526 | 97.55% | $11,718.86 | $4.64 | $-1,000.45 | 2496/2530 (98.66%) |
 | NO first | 2360 | 1799 | 97.52¢ | 96.29¢ | 2353 | 98.22% | $11,929.20 | $5.07 | $-1,000.45 | 2342/2357 (99.36%) |
 | NO 75–83¢ | 26 | 11 | 79.46¢ | 82.98¢ | 25 | 96.00% | $725.82 | $29.03 | $-404.62 | 24/25 (96.00%) |
+| V2 · Late NO below 90¢ | 19 | 10 | 74.43¢ | 76.90¢ | 19 | 94.74% | $869.40 | $45.76 | $-404.62 | 18/19 (94.74%) |
 | Band on event day from 16h | 6 | 1 | 77.47¢ | 81.92¢ | 6 | 83.33% | $-211.63 | $-35.27 | $-404.62 | 5/6 (83.33%) |
 
 The biggest finalized weather loss was $-1,000.45 on “Will the highest temperature in Seoul be 16°C on March 29?”.
@@ -23,6 +24,20 @@ Only 6 also began at or after 16:00 on the event date. Their actual combined res
 Buying exactly 10 shares at each first price and holding the 6 late binary outcomes would have returned $+3.52 in total before fees and slippage. The historical fills do not prove 10 shares were available at those prices.
 
 The pattern explains very little of the account’s activity. We cannot verify historical locks without contemporaneous weather forecasts and books.
+
+## Extension for the under-90¢ trial
+
+Same first-buy rule, same local event day, 16:00 onward. This illustration assumes a flat ten shares held to resolution at each first price, with the current 1% weather fee coefficient applied to every entry. Actual fees and displayed size at the time may differ. The table above reports the account’s actual results separately.
+
+| NO ask proxy | First entries | Held wins / settled | Simulated net |
+|---|---:|---:|---:|
+| Under 70¢ | 4 | 4/4 | $+21.57 |
+| 70 to <75¢ | 1 | 1/1 | $+2.66 |
+| 75 to 83¢ | 6 | 5/6 | $+3.41 |
+| Over 83 to <90¢ | 8 | 8/8 | $+10.64 |
+| Overall | 19 | 18/19 | $+38.29 |
+
+These entries were selected by a trader. They cannot tell us how often a four-model signal would have been right. Results by price are exploratory and depend on very few outcomes. See the [prospective paper trial](../data/trial.md) for actual scanner results.
 
 ## Counting rules
 
@@ -62,9 +77,9 @@ IANA station-city time including daylight saving. Unknown zone counts are 0 over
 | 22 | 22 | 0 | 0 |
 | 23 | 37 | 0 | 0 |
 
-## Defaults and risk
+## Initial defaults and risk
 
-Keep 75–83¢ as a hypothesis. Start at 16:00 local, the most frequent qualifying hour in the late window in the initial audit. Most band activity occurred earlier. Fix size at 10 shares to isolate accuracy from sizing. The 2°C buffer is a conservative test parameter, uncalibrated by this history.
+The original 75–83¢ hypothesis is tracked separately within the expanded range. Start at 16:00 local, the most frequent qualifying hour in the late window in the initial audit. Most band activity occurred earlier. Fix size at 10 shares to isolate accuracy from sizing. The 2°C buffer is a conservative test parameter, uncalibrated by this history.
 At 80¢ one $0.80 loss wipes out four $0.20 wins before fees. Fees push the required win rate above 80%. Six late entries cannot establish an edge. Correlated buckets can lose together across a bad forecast.
 
 Run `python3 research.py` to refresh this document. Use `--save /tmp/audit.json` to retain the source snapshot outside Git and `--load /tmp/audit.json` to replay it. Live totals will change.

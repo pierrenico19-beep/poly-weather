@@ -134,6 +134,13 @@ def analyze(a):
         if first["outcome"] != "No":
             continue
         cohorts["NO first"].append(row)
+        if kind[2] in ZONES and 0 < price < 0.90:
+            local = datetime.fromtimestamp(first["timestamp"], ZoneInfo(ZONES[kind[2]]))
+            if (
+                local.hour >= 16
+                and local.date() == datetime.strptime(kind[3], "%B-%d-%Y").date()
+            ):
+                cohorts["V2 · Late NO below 90¢"].append(row)
         if not 0.75 <= price <= 0.83:
             continue
         cohorts["NO 75–83¢"].append(row)
@@ -187,6 +194,25 @@ def report(a):
     late = cohorts["Band on event day from 16h"]
     held = [x for x in late if x["payout"] in (0, 1)]
     gross = sum(10 * (x["payout"] - x["entry"]) for x in held)
+    from performance import BANDS
+    from performance import band as price_band
+
+    wide = cohorts["V2 · Late NO below 90¢"]
+    breakdown = []
+    for label in [*BANDS[:-1], "Overall"]:
+        group = [
+            x for x in wide if label == "Overall" or price_band(x["entry"]) == label
+        ]
+        settled = [x for x in group if x["payout"] in (0, 1)]
+        net = sum(
+            10 * (x["payout"] - x["entry"])
+            - round(10 * 0.01 * x["entry"] * (1 - x["entry"]), 5)
+            for x in settled
+        )
+        breakdown.append(
+            f"| {label} | {len(group)} | {sum(int(x['payout']) for x in settled)}/{len(settled)} | ${net:+.2f} |"
+        )
+    wide_table = "\n".join(breakdown)
     first = datetime.fromtimestamp(min(t["timestamp"] for t in a["trades"]), UTC)
     histogram = "\n".join(
         f"| {i:02} | {timing[i]} | {hours[i]} | {same[i]} |" for i in range(24)
@@ -213,6 +239,16 @@ Buying exactly 10 shares at each first price and holding the {len(held)} late bi
 
 The pattern explains very little of the account’s activity. We cannot verify historical locks without contemporaneous weather forecasts and books.
 
+## Extension for the under-90¢ trial
+
+Same first-buy rule, same local event day, 16:00 onward. This illustration assumes a flat ten shares held to resolution at each first price, with the current 1% weather fee coefficient applied to every entry. Actual fees and displayed size at the time may differ. The table above reports the account’s actual results separately.
+
+| NO ask proxy | First entries | Held wins / settled | Simulated net |
+|---|---:|---:|---:|
+{wide_table}
+
+These entries were selected by a trader. They cannot tell us how often a four-model signal would have been right. Results by price are exploratory and depend on very few outcomes. See the [prospective paper trial](../data/trial.md) for actual scanner results.
+
 ## Counting rules
 
 * [Data API v2](https://docs.polymarket.com/migrate/data-api-v1-to-v2) activity with type TRADE, positions with status CLOSED plus the default open and redeemable list, all cursor pages. {len(a["trades"]):,} trade records across {len(ids):,} condition IDs. A condition means one binary bucket. The stats snapshot reports {pnl["trade_count"]:,} fills. Endpoint totals can differ due to indexing, scope or timing. No rows were invented to reconcile them.
@@ -228,9 +264,9 @@ IANA station-city time including daylight saving. Unknown zone counts are {len(w
 |---:|---:|---:|---:|
 {histogram}
 
-## Defaults and risk
+## Initial defaults and risk
 
-Keep 75–83¢ as a hypothesis. Start at 16:00 local, the most frequent qualifying hour in the late window in the initial audit. Most band activity occurred earlier. Fix size at 10 shares to isolate accuracy from sizing. The 2°C buffer is a conservative test parameter, uncalibrated by this history.
+The original 75–83¢ hypothesis is tracked separately within the expanded range. Start at 16:00 local, the most frequent qualifying hour in the late window in the initial audit. Most band activity occurred earlier. Fix size at 10 shares to isolate accuracy from sizing. The 2°C buffer is a conservative test parameter, uncalibrated by this history.
 At 80¢ one $0.80 loss wipes out four $0.20 wins before fees. Fees push the required win rate above 80%. Six late entries cannot establish an edge. Correlated buckets can lose together across a bad forecast.
 
 Run `python3 research.py` to refresh this document. Use `--save /tmp/audit.json` to retain the source snapshot outside Git and `--load /tmp/audit.json` to replay it. Live totals will change.

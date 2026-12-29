@@ -4,6 +4,14 @@ A Python 3.11+ scanner for daily high and low temperature contracts. It reads pu
 
 **Read the [account audit](docs/strategy-analysis.md) first.** In the December 29 snapshot only 26 of 2,534 temperature markets started with a NO buy at 75–83¢. Six also began from 16:00 local. Five won, yet their actual combined P&L was **−$211.63** with the trader’s sizing and sales. This is a prospective paper experiment. At 80¢ a single loss wipes out four 20¢ wins before fees. True win rate, fill quality and correlated weather errors determine profitability.
 
+## Live paper experiment
+
+[90-day scorecard](data/trial.md) · [Position ledger](data/ledger.csv) · [Forecast snapshots](data/forecasts.csv) · [Workflow runs](https://github.com/pierrenico19-beep/poly-weather/actions)
+
+Version 2 tests any positive NO ask **strictly below 90¢**. There is no 70¢ floor. The original account had 18 wins across 19 late first buys in this wider range, assuming a hold to resolution. That small, manually selected group cannot validate this scanner. At 89¢ with a 1% fee coefficient a 10-share win earns about $1.09 while a loss costs $8.91. One loss erases more than eight wins. The fee-adjusted break-even rate is 89.10%. Price alone never triggers an alert.
+
+The first hosted v2 scan starts a 90-day entry window. [The report](data/trial.md) separates observed crossings from four-model forecasts and splits entries by price. It keeps grading open positions after the entry window ends. The scanner continues running until paused. A position is assigned to its first qualifying signal only, even if the other rule qualifies later. Draw conclusions cautiously because outcomes in the same city and day can be correlated.
+
 ## Try it locally
 
 From this directory on macOS or Linux, run
@@ -22,7 +30,7 @@ The public repository [pierrenico19-beep/poly-weather](https://github.com/pierre
 
 1. Create a Telegram bot in [BotFather](https://t.me/BotFather) with `/newbot`. Open its chat, tap Start and send it a message. To find the chat ID on a Mac, use the local command below before enabling the workflow. It prompts privately and prints only chat IDs. Keep the token out of repository files, issues and shell history.
 2. From a fresh extracted archive, install [GitHub CLI](https://cli.github.com/) and Git, then run `bash publish.sh`. This prompts before creating a **public** GitHub project and asks for both Telegram secrets. GitHub login must permit pushing workflows. If already published, skip the script and use the manual configuration below.
-3. In GitHub → Settings → Secrets and variables → Actions, check repository secrets `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`. For a copy or to resume after pausing, set repository **variable** `SCANNER_ENABLED` to `true` last. The script does this when both secrets are set. Allow the workflow to commit the two state files on the default branch. No personal access token is needed in Actions.
+3. In GitHub → Settings → Secrets and variables → Actions, check repository secrets `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`. For a copy or to resume after pausing, set repository **variable** `SCANNER_ENABLED` to `true` last. The script does this when both secrets are set. Allow the workflow to commit the state files on the default branch. No personal access token is needed in Actions.
 4. In Actions → Weather paper scanner choose Run workflow on the default branch. Inspect the log for book and station coverage. Watch for the first recap after the next UTC midnight. No test message is sent. To pause, set `SCANNER_ENABLED` to `false`.
 
 ```bash
@@ -44,29 +52,36 @@ The schedule is 07, 22, 37 and 52 minutes past each UTC hour, avoiding the top o
 
 ## When a card qualifies
 
-[Gamma](https://docs.polymarket.com/market-data/overview) keyset pagination enumerates active daily-temperature events. Each orderable binary bucket maps to its NO token by outcome label. The scanner fetches [CLOB books](https://docs.polymarket.com/api-reference/market-data/get-order-books-request-body) in batches, uses the cheapest sell offer and sums only size at that exact price. A market with no ask, stale book, insufficient depth, unknown fee schedule or minimum size above the paper size is skipped. No midpoint fills, no averaging down and no duplicate entry per condition.
+[Gamma](https://docs.polymarket.com/market-data/overview) keyset pagination enumerates active daily-temperature events. Each orderable binary bucket maps to its NO token by outcome label. The scanner fetches [CLOB books](https://docs.polymarket.com/api-reference/market-data/get-order-books-request-body) in batches, uses the cheapest sell offer and sums only size at that exact price. A second book request at least one second later must confirm the same or a lower price with sufficient size. The paper entry uses this second snapshot. A market with no ask, stale book, insufficient depth, unknown fee schedule or minimum size above the paper size is skipped. No midpoint fills, no averaging down and no duplicate entry per condition.
 
 | Environment or Actions variable | Default | Meaning |
 |---|---:|---|
 | START_HOUR | 16 | Local hour through the end of the target day |
 | BUFFER_C | 2 | Extra margin from the bucket edge, 3.6°F at default |
-| MIN_NO | 0.75 | Lowest NO ask inclusive |
-| MAX_NO | 0.83 | Highest NO ask inclusive |
+| MAX_SPREAD_C | 2 | Maximum difference between the warmest and coldest remaining model extremes for strategy B |
+| MIN_NO | 0 | Inclusive floor, subject to a strictly positive price |
+| MAX_NO | 0.90 | Exclusive cap, so exactly 90¢ is skipped |
 | PAPER_SHARES | 10 | Fixed whole shares per paper entry |
 
 [Open-Meteo hourly temperatures](https://open-meteo.com/en/docs) are model estimates, including past hours. **Actual observations** come from routine [Aviation Weather Center METARs](https://aviationweather.gov/data/api/) for the airport specified in the market rules. A valid T remark takes precedence over the whole-degree group. Special reports are ignored. Local day boundaries account for daylight saving. A station with a gap over two hours, last observation over 90 minutes old, missing forecast or unrecognized rules is skipped. Hong Kong uses the [Observatory’s provisional daily extrema](https://data.gov.hk/en-data/dataset/hk-hko-rss-max-and-min-air-temp-since-midnight) with another 0.5°C margin because its final daily extract can differ. Unknown cities need an entry in zones.py before alerts.
 
-**LOCKED** means one of these two conservative tests passed. It is a heuristic. The buffer is uncalibrated.
+Four model families are requested explicitly via Open-Meteo at the reporting station coordinates. They are ECMWF IFS (ecmwf_ifs), NOAA GFS (gfs_seamless), DWD ICON (icon_seamless) and Météo-France (meteofrance_seamless, labeled MF). Grid values may differ from the airport. The latest routine observation is compared to each model interpolated to the report minute. The full observed error is carried forward **only** if it makes the outcome more reachable. Missing models or hourly gaps block entry.
 
-* **Crossed.** A recorded high already exceeds the bucket’s upper rounding edge by at least the buffer, or a recorded low is below its lower edge by at least the buffer. Further readings cannot undo the extreme. Source corrections still can.
-* **Forecast.** For highs, the observed maximum, model maximum so far and forecast maximum must all be at least the buffer below the lower edge. For lows, all three minima must be at least the buffer above the upper edge. The hourly envelope includes the current hour and brackets local midnight. Weather surprises remain possible.
+**Two signal types.** The 2°C safety and spread thresholds are conservative starting choices, not measured guarantees.
 
-For a 25°C high bucket the edges are 24.5°C and 25.5°C. A measured 27.5°C qualifies as crossed. To qualify from below, all three maxima must be at most 22.5°C. Two-degree Fahrenheit bins and open-ended tails use the same edge rule. The card shows the relevant edge, the measured extreme, the remaining forecast extreme and the entry-time estimate of hours to resolution. Routine-report markets are estimated at local midnight through the next hour. Hong Kong shows a lower bound. The Gamma endDate can precede the end of the measurement day. Actual publication, challenges and settlement can take longer.
+* **A · Observed crossing.** A recorded high already exceeds the bucket’s upper rounding edge by at least the buffer, or a recorded low is below its lower edge by at least the buffer. Further readings cannot undo the extreme. Source corrections still can. Hong Kong’s provisional data cannot trigger A.
+* **B · Forecast only.** For a high, the observed maximum, each model’s maximum so far and each adjusted remaining maximum must stay at least the buffer below the lower edge. For a low, the minima must all stay above the upper edge by the buffer. Raw remaining extremes must agree within MAX_SPREAD_C. The hourly window brackets local midnight. Forecasts share inputs and can all be wrong. Hong Kong has no current-reading adjustment because its feed reports daily extremes.
+
+For a 25°C high bucket the edges are 24.5°C and 25.5°C. A measured 27.5°C qualifies as crossed. To qualify from below, all tested maxima must be at most 22.5°C. Two-degree Fahrenheit bins and open-ended tails use the same edge rule. The card shows the relevant edge, the measured extreme, the remaining forecast extreme and the entry-time estimate of hours to resolution. Routine-report markets are estimated at local midnight through the next hour. Hong Kong shows a lower bound. The Gamma endDate can precede the end of the measurement day. Actual publication, challenges and settlement can take longer.
+
+## Measuring prediction accuracy
+
+The first available in-window forecast for every eligible METAR event is saved once in °C, independent of price, model agreement and trading. Each model’s raw remaining extreme is combined with the observed high or low at capture. Its prediction is checked against the final Polymarket bucket using that market’s units and rounding edges. All buckets must have settled with one unique YES winner. The report excludes unresolved, disputed or ambiguous outcomes from accuracy. These are daily bucket predictions, a different measure from NO paper win rate. Varying entry hours can make some events easier to predict. The trial does not adjust thresholds based on its own results.
 
 ## Ledger and delivery
 
 `data/ledger.csv` has one row per alerted condition. It records entry and observation timestamps, the local cutoff, weather evidence, NO quote, depth, fee and eventual payout. The [taker fee](https://docs.polymarket.com/trading/fees) is shares × market rate × price × (1 − price), rounded to five decimals for the supported exponent of 1. Break-even = price + fee / shares. At 80¢ and a 1% rate that is 80.16%. On 10 shares a win earns $1.984 and a loss costs $8.016. Paper fills assume immediate access to displayed size. Latency and competition can make this optimistic.
 
-Only a closed Gamma market with resolved status and final prices settles. A blank P&L is pending. Net P&L = shares × (NO payout − entry price) − fee. A 50/50 payout counts toward P&L but is excluded from binary win rate. The recap uses the prior UTC day’s entries and newly recorded settlements. It also reports all-time settled net P&L, binary wins / decisions, unweighted mean entry across settled positions, worst single net loss, open count and latest scan coverage. Open positions contribute no unrealized P&L.
+Only a closed Gamma market with resolved status and final prices settles. A blank P&L is pending. Net P&L = shares × (NO payout − entry price) − fee. A 50/50 payout counts toward P&L but is excluded from binary win rate. The daily recap separates A and B with their win counts and net results. The recap uses the prior UTC day’s entries and newly recorded settlements. It also reports all-time settled net P&L, binary wins / decisions, unweighted mean entry across settled positions, worst single net loss, open count and latest scan coverage. Open positions contribute no unrealized P&L.
 
 `queue` saves entries and a daily recap in the CSV and `data/summary.json`. The workflow commits before `deliver` contacts Telegram. The first run initializes the UTC date. Subsequent date changes enqueue one recap even on quiet days. Unsent cards retry with their original timestamp. An interruption between Telegram acceptance and saving receipts can repeat a message. The unique condition ID keeps the paper position single. No message is sent when there is no new setup, pending retry or daily recap.
