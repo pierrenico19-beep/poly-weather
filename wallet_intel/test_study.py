@@ -166,3 +166,39 @@ class Study(unittest.TestCase):
             run.run(path, "queue")
             self.assertEqual(scan.call_count, 2)
             self.assertTrue(json.loads(f.read_text())["final"])
+
+    def test_delayed_price(self):
+        now = datetime.now(UTC)
+        r = paper.evaluate(IDEA, M, BOOK, NOW, True)
+        r["notice"] = (now - timedelta(seconds=100)).isoformat()
+        late = dict(
+            BOOK,
+            timestamp=int(now.timestamp() * 1000),
+            asks=[{"price": 0.21, "size": 100}],
+        )
+        with (
+            patch.object(paper, "metadata", return_value={"market": M}),
+            patch.object(paper, "books", return_value={"9": late}),
+        ):
+            paper.follow_up([r], now)
+        self.assertEqual(
+            (r["ask"], r["later_ask"], r["later_status"]), (0.2, 0.21, "filled")
+        )
+        with patch.object(
+            paper,
+            "metadata",
+            return_value={
+                "market": dict(
+                    M, closed=True, resolutionStatus="resolved", outcomePrices="[0,1]"
+                )
+            },
+        ):
+            paper.settle([r], now)
+        self.assertGreater(r["pnl"], r["later_pnl"])
+        self.assertIn("1/1 still fillable", run.recap([r], {}))
+
+    def test_missed_scan(self):
+        r = paper.evaluate(IDEA, M, BOOK, NOW, True)
+        r["notice"] = (NOW - timedelta(minutes=16)).isoformat()
+        paper.follow_up([r], NOW)
+        self.assertEqual(r["later_status"], "missed")

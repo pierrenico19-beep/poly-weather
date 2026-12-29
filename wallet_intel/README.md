@@ -4,14 +4,14 @@
 
 This separate 90-day forward study checks public taker trades across categories. It places no orders, has no exchange credentials and never connects to a wallet. A new address does not identify a new person. Several addresses can have one owner. Buying can reflect hedging, a public headline, luck or manipulation. No alert establishes access to confidential information. Follow [Polymarket’s integrity rules](https://integrity.polymarket.com/).
 
-## Entry rules fixed at launch
+## Entry rules
 
-Read [Data API v2](https://docs.polymarket.com/migrate/data-api-v1-to-v2) trades from the last 30 minutes. Use fills worth at least $500 each. Group buys by account and event. Ignore groups showing a sale or multiple outcomes among these fills. At least one qualifying recent buy must be within 10 minutes. The amount and reference price are observed dollars and share-weighted price across qualifying accounts.
+Read [Data API v2](https://docs.polymarket.com/migrate/data-api-v1-to-v2) trades from the last 30 minutes. Use fills worth at least $100 each. The first hosted scan used $500 and generated no signals. The floor was reduced before any entries to capture more split purchases. Group buys by account and event. Ignore groups showing a sale or multiple outcomes among these fills. At least one qualifying recent buy must be within 10 minutes. The amount and reference price are observed dollars and share-weighted price across qualifying accounts.
 
 | Signal | Requirements |
 | --- | --- |
 | Fresh concentration | Account under 72 hours old, at most five markets, over 80% of all recorded buy dollars in one event, only one outcome bought there and no sales there. Observed price below 30¢ and at least $1,000 bought. |
-| Fresh cluster | Five or more distinct fresh accounts meeting those concentration and price rules on the same token. Each needs at least $500. |
+| Fresh cluster | Five or more distinct fresh accounts meeting those concentration and price rules on the same token. Each needs at least $100, with $1,000 combined. |
 | Established | At least $1,000 bought per account. Account age at least 90 days, at least $20,000 in both realized market P&L and total position P&L, plus the history screen below. |
 | Established consensus | At least three qualifying established accounts on one token. |
 
@@ -23,6 +23,7 @@ Check the latest 500 closed positions in **time order**. Exclude the current eve
 - Wait 20 seconds after screening, then fetch Gamma metadata and a CLOB book. Require trading enabled, two token IDs, an uncrossed ask, a quote at most 60 seconds old and timestamped at least 20 seconds after the latest qualifying trade. Skip signals older than ten minutes.
 - Simulate up to $10 before fees, rounded down to 0.01 share. Require enough displayed shares at the best ask, minimum order size, price below 90¢ and a rise of at most both 2.5¢ and 15% relative to the observed average. For example, a source price of 10¢ permits at most 11.5¢. Apply the market fee rate × shares × price × (1 − price), or zero for fee-free markets. Skip unknown schedules.
 - The quote precedes Telegram delivery. A human may get a different price or no fill. The ledger records source time in Unix seconds, check time in UTC, delay, ask, depth and delivery receipt. Old notices expire after five minutes. Use the receipt to measure extra delay. A network failure after acceptance can cause a duplicate message.
+- A separate timing check tests the first scan 1–15 minutes after Telegram acceptance. It reapplies the price and liquidity limits using a new book. A late scan counts as missed. The after-Telegram result tracks only fillable follow-ups with confirmed settlements. It is never added to primary P&L.
 - Hold to confirmed Gamma resolution by token ID, including split payouts. Net P&L equals shares × (payout − entry) − entry fee. ROI divides settled profit by settled cost including fees. Profitable percentage counts positive net results. Open risk is excluded. Compare results without the best event and across the four groups. One large win can hide repeated losses. Positive results require independent replication and testing for further slippage. A quiet 90 days may be inconclusive.
 - The existing Telegram chat receives a startup CSV, paper entry cards, cumulative weekly CSVs and a closing update. New entries stop after 90 days. Outstanding positions continue to settle. The ledger omits public addresses and transaction hashes. Public event details may still allow matching trades.
 

@@ -26,8 +26,11 @@ def stats(rows):
 
 
 def recap(rows, state):
+    attempts = [r for r in rows if r.get("later_status")]
+    later = [float(r["later_pnl"]) for r in attempts if r.get("later_pnl", "") != ""]
+    follow = f"After Telegram · {sum(r['later_status'] == 'filled' for r in attempts)}/{len(attempts)} still fillable · {len(later)} settled · net ${sum(later):+.2f}"
     return "\n".join(
-        ["Wallet study · paper only", stats(rows)]
+        ["Wallet study · paper only", stats(rows), follow]
         + [
             label + " — " + stats([r for r in rows if r["signal"] == label])
             for label in paper.LABELS
@@ -96,6 +99,7 @@ def run(path, mode):
         return
     start = datetime.fromisoformat(state["start"])
     stop = datetime.fromisoformat(state["stop"])
+    paper.follow_up(rows, now)
     paper.settle(rows, now)
     if now < stop:
         ideas, coverage = signals.discover()

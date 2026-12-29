@@ -40,6 +40,12 @@ FIELDS = [
     "pnl",
     "settled_at",
     "notice",
+    "later_status",
+    "later_seconds",
+    "later_ask",
+    "later_shares",
+    "later_fee",
+    "later_pnl",
 ]
 
 
@@ -91,6 +97,12 @@ def settle(rows, now):
         v = final_value(m, r["token"])
         if v is not None:
             profit = (v - float(r["ask"])) * float(r["shares"]) - float(r["fee"])
+            if r.get("later_status") == "filled":
+                r["later_pnl"] = round(
+                    (v - float(r["later_ask"])) * float(r["later_shares"])
+                    - float(r["later_fee"]),
+                    5,
+                )
             r.update(
                 status="settled",
                 payout=v,
@@ -99,7 +111,7 @@ def settle(rows, now):
             )
 
 
-def evaluate(s, m, book, now, queued):
+def evaluate(s, m, book, now, queued, max_age=MAX_AGE):
     r = dict.fromkeys(FIELDS, "")
     r.update(
         s,
@@ -122,7 +134,7 @@ def evaluate(s, m, book, now, queued):
         ):
             return r
         r.update(question=safe(m["question"]), outcome=safe(outcomes[s["token"]]))
-        if not 0 <= r["lag_s"] <= MAX_AGE:
+        if not 0 <= r["lag_s"] <= max_age:
             r.update(status="pass_late")
             return r
         q = quote(book, s["condition"], now)
@@ -175,6 +187,62 @@ def enter(rows, ideas, queued, stop):
             evaluate(
                 s, markets.get(s["condition"]), orderbooks.get(s["token"]), now, queued
             )
+        )
+
+
+def follow_up(rows, now):
+    """One extra quote after Telegram acceptance, isolated from the primary test."""
+    pending = []
+    for r in rows:
+        if (
+            r["status"] != "open"
+            or r.get("later_status")
+            or r["notice"] in ("queued", "expired", "paper", "")
+        ):
+            continue
+        receipt = datetime.fromisoformat(r["notice"])
+        seconds = (now - receipt).total_seconds()
+        if seconds > 900:
+            r.update(later_status="missed", later_seconds=int(seconds))
+        elif seconds >= 60:
+            pending.append(r)
+    if not pending:
+        return
+    try:
+        markets = metadata(pending, False)
+        quotes = books([r["token"] for r in pending], print)
+    except ERRORS:
+        for r in pending:
+            r.update(later_status="pass_unavailable")
+        return
+    checked = datetime.now(UTC)
+    for r in pending:
+        receipt = datetime.fromisoformat(r["notice"])
+        r["later_seconds"] = int((checked - receipt).total_seconds())
+        if r["later_seconds"] > 900:
+            r.update(later_status="missed")
+            continue
+        # The later book must postdate receipt, even if the last trade was much earlier.
+        candidate = dict(
+            r,
+            source_time=int(receipt.timestamp()),
+            source_price=float(r["source_price"]),
+        )
+        quote_row = evaluate(
+            candidate,
+            markets.get(r["condition"]),
+            quotes.get(r["token"]),
+            checked,
+            False,
+            max_age=900,
+        )
+        r.update(
+            later_status="filled"
+            if quote_row["status"] == "open"
+            else quote_row["status"],
+            later_ask=quote_row["ask"],
+            later_shares=quote_row["shares"],
+            later_fee=quote_row["fee"],
         )
 
 

@@ -28,7 +28,7 @@ def recent(now):
         "limit": 500,
         "taker_only": "true",
         "filter_type": "CASH",
-        "filter_amount": 500,
+        "filter_amount": 100,
         "start": now - WINDOW,
     }
     trades = {}
@@ -38,7 +38,7 @@ def recent(now):
         for t in batch:
             if (
                 0 <= now - t["timestamp"] <= WINDOW
-                and float(t["price"]) * float(t["size"]) >= 499.99999
+                and float(t["price"]) * float(t["size"]) >= 99.99999
             ):
                 # Identical fills within one transaction count once, conservatively.
                 key = tuple(
@@ -178,7 +178,7 @@ def build(groups, now):
         if not 0 <= now - latest["timestamp"] <= MAX_AGE:
             continue
         if cohort == "fresh":
-            if len(rows) >= 5:
+            if len(rows) >= 5 and sum(t["cash"] for t in rows) >= 999.99999:
                 label = "Fresh cluster"
             elif any(
                 t["cash"] >= 999.99999 and now - t["timestamp"] <= MAX_AGE for t in rows
@@ -206,9 +206,12 @@ def discover():
     trades, truncated = recent(now)
     buys = list(pool_buys(trades))
     active = {t["token_id"] for t in buys if now - t["timestamp"] <= MAX_AGE}
+    counts = Counter(t["token_id"] for t in buys if t["price"] < 0.30)
     by_user = defaultdict(list)
     for t in buys:
-        if t["token_id"] in active:
+        if t["token_id"] in active and (
+            t["cash"] >= 999.99999 or counts[t["token_id"]] >= 5
+        ):
             by_user[t["proxy_wallet"]].append(t)
     users = sorted(
         by_user, key=lambda u: max(t["timestamp"] for t in by_user[u]), reverse=True
