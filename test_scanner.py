@@ -145,7 +145,7 @@ class Checks(unittest.TestCase):
                 {"events": [self.event]},
             ],
         ) as mock:
-            self.assertEqual(m.discover(), [self.event])
+            self.assertEqual(m.events_for("daily-temperature"), [self.event])
             self.assertEqual(mock.call_args.kwargs["after_cursor"], "a")
         self.assertEqual(next(m.tokens([self.event]))[0], "N")
 
@@ -371,6 +371,68 @@ class Checks(unittest.TestCase):
         self.assertEqual(performance.band(0.899), performance.BANDS[3])
         self.assertIn("FORECAST ONLY", s.card(row))
         self.assertIn("ECMWF", s.card(row))
+
+    def test_discovery_union(self):
+        other = dict(
+            self.event, id="2", slug="lowest-temperature-in-nyc-on-december-29-2026"
+        )
+
+        def page(tag):
+            if tag == "highest-temperature":
+                raise OSError("unavailable")
+            if tag == "weather":
+                return [self.event, other]
+            return [self.event]
+
+        sources = {}
+        with patch("markets.events_for", side_effect=page):
+            items = m.discover(sources)
+        self.assertEqual(len(items), 2)
+        self.assertIsNone(sources["highest-temperature"])
+        self.assertEqual(sources["weather"], 2)
+
+    def test_new_station_lookup(self):
+        event = dict(
+            self.event, slug="highest-temperature-in-new-city-on-december-29-2026"
+        )
+        site = {"icaoId": "KLGA", "lat": 40.78, "lon": -73.88}
+        zone = {"latitude": 40.78, "longitude": -73.88, "timezone": "America/New_York"}
+        with patch("markets.get", side_effect=[[site], zone]):
+            zones = m.timezones([event], print)
+        self.assertEqual(zones["new-city"], "America/New_York")
+        self.assertEqual(m.location(event, self.now, 16, zones)[0], "KLGA")
+        self.market["eventStartTime"] = "2026-12-29T08:00:00Z"
+        with self.assertRaises(ValueError):
+            m.location(event, self.now, 16, zones)
+
+    def test_all_books_before_filtering(self):
+        tomorrow = dict(
+            self.event, id="2", slug="highest-temperature-in-nyc-on-december-30-2026"
+        )
+        low = dict(
+            self.event, id="3", slug="lowest-temperature-in-nyc-on-december-30-2026"
+        )
+        events = [self.event, tomorrow, low]
+        summary, doc = performance.coverage(
+            events,
+            list(m.tokens(events)),
+            {"N": self.book},
+            m.ZONES,
+            {"1": m.location(self.event, self.now, 16)},
+            {"KLGA": self.obs},
+            {"weather": 3},
+            {},
+            16,
+        )
+        self.assertIn("2 | 1 | 3/3 | In window", doc)
+        self.assertIn("1 highs · 1 lows", summary)
+
+    def test_new_weather_title(self):
+        unknown = dict(self.event, slug="other-new-temperature-format")
+        with patch("markets.get", return_value={"events": [unknown]}):
+            self.assertEqual(m.events_for("weather"), [unknown])
+        with self.assertRaises(ValueError):
+            m.location(unknown, self.now, 16)
 
 
 if __name__ == "__main__":

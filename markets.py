@@ -5,16 +5,18 @@ import re
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from urllib.parse import parse_qs, urlsplit
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from public import CLOB, GAMMA, get
-from weather import AWC, batches
+from weather import AWC, OM, batches
 from zones import DAILY, ZONES
 
+TAGS = ("daily-temperature", "highest-temperature", "lowest-temperature", "weather")
 
-def discover():
+
+def events_for(tag):
     params = {
-        "tag_slug": "daily-temperature",
+        "tag_slug": tag,
         "closed": "false",
         "active": "true",
         "limit": 100,
@@ -24,7 +26,15 @@ def discover():
     while True:
         page = get(GAMMA + "/events/keyset", **params)
         for event in page["events"]:
-            if DAILY.fullmatch(event["slug"]):
+            if (
+                DAILY.fullmatch(event["slug"])
+                or tag != "weather"
+                or re.search(
+                    r"\b(highest|lowest|maximum|minimum) temperature in .+ on ",
+                    event.get("title", ""),
+                    re.IGNORECASE,
+                )
+            ):
                 events[event["id"]] = event
         cursor = page.get("next_cursor")
         if not cursor:
@@ -35,14 +45,112 @@ def discover():
         params["after_cursor"] = cursor
 
 
-def location(event, now, start):
+def discover(sources=None):
+    """Use overlapping catalogues, keeping the most recently updated copy of each event."""
+
+    def read(tag):
+        try:
+            return tag, events_for(tag)
+        except (KeyError, ValueError, TypeError, OSError, RuntimeError) as exc:
+            print("Discovery failed", tag, type(exc).__name__)
+            return tag, None
+
+    events = {}
+    with ThreadPoolExecutor(4) as pool:
+        for tag, page in pool.map(read, TAGS):
+            if sources is not None:
+                sources[tag] = len(page) if page is not None else None
+            for event in page or []:
+                old = events.get(event["id"])
+                if not old or (event.get("updatedAt") or "") > (
+                    old.get("updatedAt") or ""
+                ):
+                    events[event["id"]] = event
+    return list(events.values())
+
+
+def station(event):
+    source = event.get("resolutionSource") or ""
+    if source.startswith(AWC + "?"):
+        (code,) = parse_qs(urlsplit(source).query)["ids"]
+        if re.fullmatch("[A-Z]{4}", code):
+            return code
+    if "Hong Kong Observatory" in event.get("description", ""):
+        return "HKO"
+    raise ValueError("unsupported source")
+
+
+def timezones(events, log):
+    """The known city names accelerate lookup. Newly listed airports work without editing code."""
+    zones = dict(ZONES)
+    unknown = {}
+    for event in events:
+        match = DAILY.fullmatch(event["slug"])
+        if not match or match[2] in zones:
+            continue
+        try:
+            code = station(event)
+            if code != "HKO":
+                unknown.setdefault(code, set()).add(match[2])
+        except (ValueError, KeyError, TypeError):
+            continue
+    for codes in batches(sorted(unknown), 20):
+        try:
+            stations = get(
+                "https://aviationweather.gov/api/data/stationinfo",
+                ids=",".join(codes),
+                format="json",
+            )
+            sites = {r["icaoId"]: r for r in stations if r["icaoId"] in codes}
+            if not sites:
+                continue
+            data = get(
+                OM,
+                latitude=",".join(str(r["lat"]) for r in sites.values()),
+                longitude=",".join(str(r["lon"]) for r in sites.values()),
+                timezone="auto",
+                forecast_days=1,
+            )
+            if isinstance(data, dict):
+                data = [data]
+            if len(data) != len(sites):
+                raise ValueError("missing time zones")
+            for (code, r), result in zip(sites.items(), data, strict=True):
+                if (
+                    abs(result["latitude"] - r["lat"]) > 0.25
+                    or abs(result["longitude"] - r["lon"]) > 0.25
+                ):
+                    continue
+                zone = ZoneInfo(result["timezone"])
+                for city in unknown[code]:
+                    zones[city] = zone.key
+        except (OSError, KeyError, ValueError, TypeError) as exc:
+            log("station time zones", type(exc).__name__)
+    return zones
+
+
+def location(event, now, start, zones=None):
     match = DAILY.fullmatch(event["slug"])
-    local = now.astimezone(ZoneInfo(ZONES[match[2]]))
+    if not match:
+        raise ValueError("unrecognized daily event format")
+    try:
+        local = now.astimezone(ZoneInfo((zones or ZONES)[match[2]]))
+    except (KeyError, ZoneInfoNotFoundError) as e:
+        raise ValueError("unverified time zone") from e
     day = datetime.strptime(match[3], "%B-%d-%Y").date()
     if day != local.date() or local.hour < start:
         return None
     if event.get("eventDate", day.isoformat()) != day.isoformat():
         raise ValueError("date mismatch")
+    starts = {
+        m.get("eventStartTime") for m in event["markets"] if m.get("eventStartTime")
+    }
+    if any(
+        datetime.fromisoformat(t).astimezone(local.tzinfo)
+        != local.replace(hour=0, minute=0, second=0, microsecond=0)
+        for t in starts
+    ):
+        raise ValueError("station midnight mismatch")
     source = event.get("resolutionSource") or ""
     if source.startswith(AWC + "?") and "routine" in event["description"]:
         (code,) = parse_qs(urlsplit(source).query)["ids"]
@@ -69,7 +177,7 @@ def location(event, now, start):
     return code, local, midnight, match[1] == "highest"
 
 
-def tokens(events):
+def tokens(events, log=print):
     for event in events:
         for m in event["markets"]:
             if (
@@ -80,9 +188,18 @@ def tokens(events):
                 or not m.get("enableOrderBook")
             ):
                 continue
-            outcomes = json.loads(m["outcomes"])
-            if sorted(outcomes) == ["No", "Yes"]:
-                yield json.loads(m["clobTokenIds"])[outcomes.index("No")], event, m
+            try:
+                outcomes = json.loads(m["outcomes"])
+                ids = json.loads(m["clobTokenIds"])
+                if (
+                    sorted(outcomes) != ["No", "Yes"]
+                    or len(ids) != 2
+                    or not m.get("conditionId")
+                ):
+                    raise ValueError("unsupported market")
+                yield ids[outcomes.index("No")], event, m
+            except (KeyError, ValueError, TypeError, IndexError) as e:
+                log(event["slug"], type(e).__name__)
 
 
 def books(ids, log):

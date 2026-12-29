@@ -2,7 +2,7 @@ name: Weather paper scanner
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/weather.yml']
+    paths: ['.github/workflows/weather.yml', '*.py']
   schedule:
     - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
@@ -46,7 +46,7 @@ jobs:
           MIN_NO: ${{ vars.MIN_NO || '0' }}
           MAX_NO: ${{ vars.MAX_NO || '0.90' }}
         run: |
-          python3 -m unittest -q
+          python3 -m unittest -q > /dev/null
           python3 scanner.py "${{ steps.channel.outputs.mode }}"
           bash persist.sh
       - name: Deliver queued messages

@@ -132,7 +132,7 @@ def candidate(event, m, book, loc, obs, cfg, now):
     return {k: str(v) for k, v in info.items()}
 
 
-def scan(rows, cfg, samples=None):
+def scan(rows, cfg, samples=None, report=None):
     now = datetime.now(UTC)
     errors = []
 
@@ -143,17 +143,24 @@ def scan(rows, cfg, samples=None):
     markets.settle(rows, now, log)
     if samples is not None:
         performance.resolve(samples, now)
-    events = markets.discover()
-    listings = list(markets.tokens(events))
+    sources = {}
+    events = markets.discover(sources)
+    for tag, n in sources.items():
+        if n is None:
+            log(tag, "catalogue unavailable")
+    listings = list(markets.tokens(events, log))
+    zones = markets.timezones(events, log)
+    skips = {}
     if not listings:
         raise RuntimeError("No active markets returned. Check Gamma schema.")
     locations = {}
     for event in events:
         try:
-            loc = markets.location(event, now, cfg.start)
+            loc = markets.location(event, now, cfg.start, zones)
             if loc:
                 locations[event["id"]] = loc
         except (ValueError, KeyError, TypeError) as e:
+            skips[event["id"]] = str(e)
             log(event["slug"], str(e))
     stations = {loc[0]: loc[1] for loc in locations.values()}
     with ThreadPoolExecutor(2) as pool:
@@ -204,6 +211,20 @@ def scan(rows, cfg, samples=None):
                     rows.append(row)
             except (ValueError, KeyError, TypeError, IndexError) as e:
                 log(m["slug"], str(e))
+    totals, details = performance.coverage(
+        events,
+        listings,
+        books,
+        zones,
+        locations,
+        observations,
+        sources,
+        skips,
+        cfg.start,
+    )
+    if report is not None:
+        report["coverage"] = details
+    print(totals)
     health = (
         f"{len(events)} events · {len(books)}/{len(listings)} books · "
         f"{len(observations)}/{len(stations)} stations × 4 models · {len(errors)} warnings"
@@ -364,7 +385,8 @@ def main():
     before = len(rows)
     start = state.setdefault("trial_start", datetime.now(UTC).isoformat())
     samples = performance.load(args.data)
-    health = scan(rows, Config.env(), samples)
+    report = {}
+    health = scan(rows, Config.env(), samples, report)
     today = datetime.now(UTC).date()
     date = (today - timedelta(days=1)).isoformat()
     recap = summary(rows, date, health)
@@ -380,6 +402,7 @@ def main():
             state["pending"] = recap
         state["day"] = today.isoformat()
     performance.save(args.data, rows, samples, start)
+    (args.data / "coverage.md").write_text(report["coverage"], encoding="utf8")
     save(args.data, rows, state)
 
 

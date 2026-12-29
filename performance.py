@@ -207,3 +207,77 @@ def save(path, rows, samples, start):
     tmp = path / "trial.tmp"
     tmp.write_text(report(rows, samples, start), encoding="utf8")
     tmp.replace(path / "trial.md")
+
+
+def coverage(
+    events, listings, books, zones, locations, observations, sources, skips, start
+):
+    """Show every discovered city. Keep times out of Git when coverage is unchanged."""
+    from collections import Counter, defaultdict
+
+    from zones import DAILY
+
+    counts = defaultdict(Counter)
+    stations = defaultdict(set)
+    statuses = defaultdict(set)
+    labels = {}
+    for event in events:
+        match = DAILY.fullmatch(event["slug"])
+        key = match[2] if match else event["slug"]
+        labels[event["id"]] = key
+        counts[key]["events"] += 1
+        try:
+            stations[key].add(markets.station(event))
+        except (KeyError, ValueError, TypeError):
+            stations[key].add("Unverified")
+        if event["id"] in skips:
+            statuses[key].add(skips[event["id"]])
+    for token, event, market in listings:
+        key = labels[event["id"]]
+        match = DAILY.fullmatch(event["slug"])
+        counts[key][match[1] if match else "other"] += 1
+        counts[key]["total"] += 1
+        if token in books:
+            counts[key]["books"] += 1
+        loc = locations.get(event["id"])
+        if loc:
+            if loc[0] in observations:
+                statuses[key].add("In window")
+                counts[key]["window"] += 1
+            else:
+                statuses[key].add("Weather unavailable")
+    active = [v for v in counts.values() if v["total"]]
+    high = sum(bool(v["highest"]) for v in active)
+    low = sum(bool(v["lowest"]) for v in active)
+    total = sum(v["total"] for v in active)
+    ready = sum(bool(v["window"]) for v in active)
+    summary = f"{len(active)} cities with orderable outcomes · {high} highs · {low} lows · {ready} in window with weather"
+    lines = [
+        "# Daily temperature coverage",
+        "",
+        summary,
+        "",
+        f"{len(events)} distinct events · {total} orderable outcomes · {sum(v['books'] for v in active)} books returned.",
+        "",
+        "Source event counts overlap and are deduplicated by event ID. "
+        + " · ".join(
+            f"{tag} {sources[tag] if sources[tag] is not None else 'unavailable'}"
+            for tag in sorted(sources)
+        )
+        + ".",
+        "",
+        f"All dates are included in the high and low counts. Only the market's own local date from {start:02}:00 through midnight can trigger paper entries. Returned books still have to pass quote and depth checks. The table updates when coverage changes. See [run times and individual warnings](https://github.com/pierrenico19-beep/poly-weather/actions).",
+        "",
+        "| City | Station | Local time zone | High buckets | Low buckets | Books / orderable | Status |",
+        "|---|---|---|---:|---:|---:|---|",
+    ]
+    for city in sorted(counts):
+        c = counts[city]
+        status = ", ".join(sorted(statuses[city])) or (
+            "Outside window" if c["total"] else "No orderable outcomes"
+        )
+        name = city.replace("-", " ").title() if city != "nyc" else "NYC"
+        lines.append(
+            f"| {name} | {', '.join(sorted(stations[city]))} | {zones.get(city, 'Unverified')} | {c['highest']} | {c['lowest']} | {c['books']}/{c['total']} | {status} |"
+        )
+    return summary, "\n".join(lines) + "\n"

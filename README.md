@@ -6,7 +6,7 @@ A Python 3.11+ scanner for daily high and low temperature contracts. It reads pu
 
 ## Live paper experiment
 
-[90-day scorecard](data/trial.md) · [Position ledger](data/ledger.csv) · [Forecast snapshots](data/forecasts.csv) · [Workflow runs](https://github.com/pierrenico19-beep/poly-weather/actions)
+[City coverage](data/coverage.md) · [90-day scorecard](data/trial.md) · [Position ledger](data/ledger.csv) · [Forecast snapshots](data/forecasts.csv) · [Workflow runs](https://github.com/pierrenico19-beep/poly-weather/actions)
 
 Version 2 tests any positive NO ask **strictly below 90¢**. There is no 70¢ floor. The original account had 18 wins across 19 late first buys in this wider range, assuming a hold to resolution. That small, manually selected group cannot validate this scanner. At 89¢ with a 1% fee coefficient a 10-share win earns about $1.09 while a loss costs $8.91. One loss erases more than eight wins. The fee-adjusted break-even rate is 89.10%. Price alone never triggers an alert.
 
@@ -50,6 +50,12 @@ The strategy, paper CSV, pending card fields and Actions logs are public. Telegr
 
 The schedule is 07, 22, 37 and 52 minutes past each UTC hour, avoiding the top of the hour. Each city enters and leaves the window in its own IANA time zone. [Scheduled runs can be delayed or dropped](https://docs.github.com/en/actions/how-tos/troubleshoot-workflows). Check Actions after prolonged inactivity. Concurrency is serialized. Only changed state is committed. There is no heartbeat notification.
 
+## Which cities are covered?
+
+Every scan merges paginated lists for daily-temperature, highest-temperature, lowest-temperature and weather. It deduplicates by event ID and fetches NO books for every orderable binary daily temperature bucket across dates, before applying the local window or price rule. The scope is daily city highs and lows. Rain, weekly averages and global climate markets have different rules. A market omitted from all four public lists cannot be guaranteed coverage.
+
+[City coverage](data/coverage.md) shows each discovered city, high and low bucket counts, books returned, station, time zone and current eligibility. Future dates remain visible. Weather checks run on the target day once a city reaches its local start hour. If a catalogue fails, its count is marked unavailable and the others continue. The report updates when the underlying coverage changes. Skipped quotes and feed problems appear in Actions logs.
+
 ## When a card qualifies
 
 [Gamma](https://docs.polymarket.com/market-data/overview) keyset pagination enumerates active daily-temperature events. Each orderable binary bucket maps to its NO token by outcome label. The scanner fetches [CLOB books](https://docs.polymarket.com/api-reference/market-data/get-order-books-request-body) in batches, uses the cheapest sell offer and sums only size at that exact price. A second book request at least one second later must confirm the same or a lower price with sufficient size. The paper entry uses this second snapshot. A market with no ask, stale book, insufficient depth, unknown fee schedule or minimum size above the paper size is skipped. No midpoint fills, no averaging down and no duplicate entry per condition.
@@ -63,7 +69,7 @@ The schedule is 07, 22, 37 and 52 minutes past each UTC hour, avoiding the top o
 | MAX_NO | 0.90 | Exclusive cap, so exactly 90¢ is skipped |
 | PAPER_SHARES | 10 | Fixed whole shares per paper entry |
 
-[Open-Meteo hourly temperatures](https://open-meteo.com/en/docs) are model estimates, including past hours. **Actual observations** come from routine [Aviation Weather Center METARs](https://aviationweather.gov/data/api/) for the airport specified in the market rules. A valid T remark takes precedence over the whole-degree group. Special reports are ignored. Local day boundaries account for daylight saving. A station with a gap over two hours, last observation over 90 minutes old, missing forecast or unrecognized rules is skipped. Hong Kong uses the [Observatory’s provisional daily extrema](https://data.gov.hk/en-data/dataset/hk-hko-rss-max-and-min-air-temp-since-midnight) with another 0.5°C margin because its final daily extract can differ. Unknown cities need an entry in zones.py before alerts.
+[Open-Meteo hourly temperatures](https://open-meteo.com/en/docs) are model estimates, including past hours. **Actual observations** come from routine [Aviation Weather Center METARs](https://aviationweather.gov/data/api/) for the airport specified in the market rules. A valid T remark takes precedence over the whole-degree group. Special reports are ignored. Local day boundaries account for daylight saving. A station with a gap over two hours, last observation over 90 minutes old, missing forecast or unrecognized rules is skipped. Hong Kong uses the [Observatory’s provisional daily extrema](https://data.gov.hk/en-data/dataset/hk-hko-rss-max-and-min-air-temp-since-midnight) with another 0.5°C margin because its final daily extract can differ. For a newly listed airport, the bot uses Aviation Weather Center station metadata and Open-Meteo’s automatic time zone lookup. It checks local midnight against the event start timestamp where available. An unsupported settlement source, incompatible rules or an unverified time zone blocks entry.
 
 Four model families are requested explicitly via Open-Meteo at the reporting station coordinates. They are ECMWF IFS (ecmwf_ifs), NOAA GFS (gfs_seamless), DWD ICON (icon_seamless) and Météo-France (meteofrance_seamless, labeled MF). Grid values may differ from the airport. The latest routine observation is compared to each model interpolated to the report minute. The full observed error is carried forward **only** if it makes the outcome more reachable. Missing models or hourly gaps block entry.
 
