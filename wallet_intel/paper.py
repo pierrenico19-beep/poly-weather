@@ -1,0 +1,188 @@
+"""Forward-only, first signal per event. Only the displayed ask can be filled."""
+
+import json
+import math
+import re
+import time
+from datetime import UTC, datetime
+
+from markets import books, fee, quote
+from public import GAMMA, get
+from wallet_intel.signals import ERRORS, MAX_AGE
+
+STAKE = 10
+DELAY = 20
+LABELS = [
+    "Fresh concentration",
+    "Fresh cluster",
+    "Established",
+    "Established consensus",
+]
+FIELDS = [
+    "signal",
+    "event",
+    "condition",
+    "token",
+    "wallets",
+    "source_usd",
+    "source_price",
+    "source_time",
+    "checked_at",
+    "lag_s",
+    "question",
+    "outcome",
+    "status",
+    "ask",
+    "depth",
+    "shares",
+    "fee",
+    "payout",
+    "pnl",
+    "settled_at",
+    "notice",
+]
+
+
+def safe(s):
+    text = " ".join(str(s).split())[:220]
+    return "'" + text if text.startswith(("=", "+", "-", "@")) else text
+
+
+def metadata(rows, closed):
+    ids = list(dict.fromkeys(r["condition"] for r in rows))
+    markets = {}
+    for i in range(0, len(ids), 35):
+        chunk = ids[i : i + 35]
+        for m in get(
+            GAMMA + "/markets/keyset",
+            condition_ids=chunk,
+            closed=str(closed).lower(),
+            limit=len(chunk),
+        )["markets"]:
+            if m["conditionId"] in chunk:
+                markets[m["conditionId"]] = m
+    return markets
+
+
+def final_value(m, token):
+    if (
+        not m.get("closed")
+        or (m.get("resolutionStatus") or m.get("umaResolutionStatus")) != "resolved"
+    ):
+        return None
+    values = dict(
+        zip(
+            json.loads(m["clobTokenIds"]),
+            map(float, json.loads(m["outcomePrices"])),
+            strict=True,
+        )
+    )
+    if sorted(values.values()) in ([0, 1], [0.5, 0.5]):
+        return values.get(token)
+
+
+def settle(rows, now):
+    open_rows = [r for r in rows if r["status"] == "open"]
+    markets = metadata(open_rows, True)
+    for r in open_rows:
+        m = markets.get(r["condition"])
+        if not m:
+            continue
+        v = final_value(m, r["token"])
+        if v is not None:
+            profit = (v - float(r["ask"])) * float(r["shares"]) - float(r["fee"])
+            r.update(
+                status="settled",
+                payout=v,
+                pnl=round(profit, 5),
+                settled_at=now.isoformat(),
+            )
+
+
+def evaluate(s, m, book, now, queued):
+    r = dict.fromkeys(FIELDS, "")
+    r.update(
+        s,
+        checked_at=now.isoformat(),
+        lag_s=int(now.timestamp()) - s["source_time"],
+        status="pass_unavailable",
+    )
+    if not m or not (
+        m.get("active") and m.get("acceptingOrders") and m.get("closed") is False
+    ):
+        return r
+    try:
+        outcomes = dict(
+            zip(json.loads(m["clobTokenIds"]), json.loads(m["outcomes"]), strict=True)
+        )
+        if (
+            len(outcomes) != 2
+            or s["token"] not in outcomes
+            or s["condition"] != m["conditionId"]
+        ):
+            return r
+        r.update(question=safe(m["question"]), outcome=safe(outcomes[s["token"]]))
+        if not 0 <= r["lag_s"] <= MAX_AGE:
+            r.update(status="pass_late")
+            return r
+        q = quote(book, s["condition"], now)
+        if (
+            not q
+            or book["asset_id"] != s["token"]
+            or float(book["timestamp"]) / 1000 < s["source_time"] + DELAY
+            or now.timestamp() - float(book["timestamp"]) / 1000 > 60
+        ):
+            return r
+        price, depth = q
+        r.update(ask=price, depth=depth)
+        shares = math.floor(STAKE / price * 100) / 100
+        if (
+            price >= 0.90
+            or price - s["source_price"] > min(0.025, 0.15 * s["source_price"]) + 1e-9
+        ):
+            r.update(status="pass_price")
+        elif shares > depth or shares < float(m["orderMinSize"]):
+            r.update(status="pass_depth")
+        else:
+            r.update(
+                status="open",
+                shares=shares,
+                fee=fee(m, price, shares),
+                notice="queued" if queued else "paper",
+            )
+    except ERRORS:
+        r.update(status="pass_unavailable")
+    return r
+
+
+def enter(rows, ideas, queued, stop):
+    seen = {r["event"] for r in rows}
+    chosen = []
+    for s in sorted(ideas, key=lambda x: (-x["wallets"], -x["source_usd"], x["token"])):
+        if s["event"] not in seen and re.fullmatch("[A-Za-z0-9_-]+", s["event"]):
+            chosen.append(s)
+            seen.add(s["event"])
+    if not chosen:
+        return
+    time.sleep(DELAY)
+    markets = metadata(chosen, False)
+    orderbooks = books([r["token"] for r in chosen], print)
+    now = datetime.now(UTC)
+    if now >= stop:
+        return
+    for s in chosen:
+        rows.append(
+            evaluate(
+                s, markets.get(s["condition"]), orderbooks.get(s["token"]), now, queued
+            )
+        )
+
+
+def card(r):
+    return (
+        f"🔎 PAPER · {r['signal']}\n{r['question']}\n"
+        f"{r['outcome']} · {r['wallets']} account(s) · ${float(r['source_usd']):,.0f} observed\n"
+        f"Source {100 * float(r['source_price']):.2f}¢ → ask {100 * float(r['ask']):.2f}¢ · {r['lag_s']}s lag\n"
+        f"{r['shares']} paper shares · ${float(r['fee']):.3f} fee · hold to settlement\n"
+        f"https://polymarket.com/event/{r['event']}"
+    )

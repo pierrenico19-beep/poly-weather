@@ -1,0 +1,40 @@
+name: Public wallet paper study
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/wallet.yml', 'wallet_intel/**']
+  schedule:
+    - cron: '4,9,14,19,24,29,34,39,44,49,54,59 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: wallet-study
+  cancel-in-progress: false
+jobs:
+  observe:
+    if: >-
+      github.event.repository.private == false &&
+      github.ref_name == github.event.repository.default_branch &&
+      github.repository == 'pierrenico19-beep/poly-weather' &&
+      vars.WALLET_STUDY_ENABLED != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - name: Test and record public observations
+        run: |
+          python3 -m unittest -q wallet_intel.test_study
+          python3 -m wallet_intel.run queue --data data/wallet
+          bash persist.sh wallet
+      - name: Deliver paper alerts and weekly CSV
+        id: notify
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python3 -m wallet_intel.run deliver --data data/wallet
+      - name: Save delivery receipts
+        if: always() && (steps.notify.outcome == 'success' || steps.notify.outcome == 'failure')
+        run: bash persist.sh wallet

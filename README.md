@@ -1,5 +1,7 @@
 # Poly Weather
 
+[Separate public wallet study](wallet_intel/README.md) · [Wallet paper results](data/wallet/results.md)
+
 A Python 3.11+ scanner for daily high and low temperature contracts. It reads public markets, sends Telegram cards and records simulated NO buys. There is no exchange authentication, wallet integration, signer, order submission or live mode. The only Polymarket POST reads batches of books. No pip dependencies on Linux or macOS with an IANA time zone database.
 
 **Read the [account audit](docs/strategy-analysis.md) first.** In the December 29 snapshot only 26 of 2,534 temperature markets started with a NO buy at 75–83¢. Six also began from 16:00 local. Five won, yet their actual combined P&L was **−$211.63** with the trader’s sizing and sales. This is a prospective paper experiment. At 80¢ a single loss wipes out four 20¢ wins before fees. True win rate, fill quality and correlated weather errors determine profitability.

@@ -1,0 +1,38 @@
+# Can a public trade still be followed at a profit?
+
+[Scorecard](../data/wallet/results.md) · [Ledger](../data/wallet/ledger.csv) · [Runs](https://github.com/pierrenico19-beep/poly-weather/actions/workflows/wallet.yml)
+
+This separate 90-day forward study checks public taker trades across categories. It places no orders, has no exchange credentials and never connects to a wallet. A new address does not identify a new person. Several addresses can have one owner. Buying can reflect hedging, a public headline, luck or manipulation. No alert establishes access to confidential information. Follow [Polymarket’s integrity rules](https://integrity.polymarket.com/).
+
+## Entry rules fixed at launch
+
+Read [Data API v2](https://docs.polymarket.com/migrate/data-api-v1-to-v2) trades from the last 30 minutes. Use fills worth at least $500 each. Group buys by account and event. Ignore groups showing a sale or multiple outcomes among these fills. At least one qualifying recent buy must be within 10 minutes. The amount and reference price are observed dollars and share-weighted price across qualifying accounts.
+
+| Signal | Requirements |
+| --- | --- |
+| Fresh concentration | Account under 72 hours old, at most five markets, over 80% of all recorded buy dollars in one event, only one outcome bought there and no sales there. Observed price below 30¢ and at least $1,000 bought. |
+| Fresh cluster | Five or more distinct fresh accounts meeting those concentration and price rules on the same token. Each needs at least $500. |
+| Established | At least $1,000 bought per account. Account age at least 90 days, at least $20,000 in both realized market P&L and total position P&L, plus the history screen below. |
+| Established consensus | At least three qualifying established accounts on one token. |
+
+Check the latest 500 closed positions in **time order**. Exclude the current event and records updated at or after the reference trade. Require 100 distinct closed markets, three profitable UTC calendar months, estimated ROI of at least 10%, and positive net profit after removing the largest winning event. Reject histories showing multiple closed positions in at least 10% of markets. This is a rough hedge filter. Estimated historical ROI divides reported total P&L by average entry times total shares. Closed positions may include early sales. Open losses, transfers, other accounts and missing history can distort historical results. Incomplete fresh histories above 500 trades are skipped.
+
+## Execution and reporting
+
+- Freeze the first decision per event, including skips. In a tie choose the most accounts, then largest dollar amount, then token ID. Clusters take precedence within a group. Later agreement cannot retroactively upgrade a signal.
+- Wait 20 seconds after screening, then fetch Gamma metadata and a CLOB book. Require trading enabled, two token IDs, an uncrossed ask, a quote at most 60 seconds old and timestamped at least 20 seconds after the latest qualifying trade. Skip signals older than ten minutes.
+- Simulate up to $10 before fees, rounded down to 0.01 share. Require enough displayed shares at the best ask, minimum order size, price below 90¢ and a rise of at most both 2.5¢ and 15% relative to the observed average. For example, a source price of 10¢ permits at most 11.5¢. Apply the market fee rate × shares × price × (1 − price), or zero for fee-free markets. Skip unknown schedules.
+- The quote precedes Telegram delivery. A human may get a different price or no fill. The ledger records source time in Unix seconds, check time in UTC, delay, ask, depth and delivery receipt. Old notices expire after five minutes. Use the receipt to measure extra delay. A network failure after acceptance can cause a duplicate message.
+- Hold to confirmed Gamma resolution by token ID, including split payouts. Net P&L equals shares × (payout − entry) − entry fee. ROI divides settled profit by settled cost including fees. Profitable percentage counts positive net results. Open risk is excluded. Compare results without the best event and across the four groups. One large win can hide repeated losses. Positive results require independent replication and testing for further slippage. A quiet 90 days may be inconclusive.
+- The existing Telegram chat receives a startup CSV, paper entry cards, cumulative weekly CSVs and a closing update. New entries stop after 90 days. Outstanding positions continue to settle. The ledger omits public addresses and transaction hashes. Public event details may still allow matching trades.
+
+GitHub Actions requests a scan every five minutes. Starts may be delayed or dropped. This is sampled coverage. At most six 500-fill pages and the 100 most recently active candidate accounts are checked per pass. Smaller fills, split orders, unavailable profiles, old books and gaps between runs can hide activity. Run logs report overlapping samples and coverage limits. Never sum those samples as distinct trades. The state file keeps the first sample each UTC day. Set repository variable `WALLET_STUDY_ENABLED=false` to pause this workflow alone. The hosted job requires a public repository and uses the same two Telegram secrets as weather.
+
+Run locally from the repository root with Python 3.11+ and no secrets.
+
+```bash
+python3 -m unittest -q wallet_intel.test_study
+python3 -m wallet_intel.run paper
+```
+
+Local results stay in `local-data/wallet/`. Repeating the command continues that local study.
