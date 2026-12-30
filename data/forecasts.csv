@@ -60,7 +60,7 @@ lowest-temperature-in-shenzhen-on-december-30-2026,ZGSZ,2026-12-30T09:49:36.2266
 highest-temperature-in-london-on-december-30-2026,EGLC,2026-12-30T17:20:55.418889+00:00,2026-12-31T00:00:00+00:00,HIGH,12,7.3,8.2,8.1,8.3,,
 highest-temperature-in-paris-on-december-30-2026,LFPB,2026-12-30T17:20:55.418889+00:00,2026-12-31T00:00:00+01:00,HIGH,11,9.1,9.6,9.7,9.6,,
 highest-temperature-in-ankara-on-december-30-2026,LTAC,2026-12-30T17:20:55.418889+00:00,2026-12-31T00:00:00+03:00,HIGH,5,-0.3,0.9,0.9,0.4,,
-highest-temperature-in-lucknow-on-december-30-2026,VILK,2026-12-30T17:20:55.418889+00:00,2026-12-31T00:00:00+05:30,HIGH,21,11.4,12.8,11.4,13.3,,
+highest-temperature-in-lucknow-on-december-30-2026,VILK,2026-12-30T17:20:55.418889+00:00,2026-12-31T00:00:00+05:30,HIGH,21,11.4,12.8,11.4,13.3,21°C,2026-12-30T19:30:25.744057+00:00
 highest-temperature-in-munich-on-december-30-2026,EDDM,2026-12-30T17:20:55.418889+00:00,2026-12-31T00:00:00+01:00,HIGH,9,4.2,4.9,4.2,5.1,,
 highest-temperature-in-tel-aviv-on-december-30-2026,LLBG,2026-12-30T17:20:55.418889+00:00,2026-12-31T00:00:00+02:00,HIGH,18,13.7,14.7,14.6,12.3,,
 highest-temperature-in-milan-on-december-30-2026,LIMC,2026-12-30T17:20:55.418889+00:00,2026-12-31T00:00:00+01:00,HIGH,6,4.1,5.4,5.0,4.2,,
