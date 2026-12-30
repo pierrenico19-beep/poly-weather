@@ -1,0 +1,32 @@
+name: One-time Telegram delivery check
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/telegram-check.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    if: >-
+      github.repository == 'pierrenico19-beep/poly-weather' &&
+      github.event.repository.private == false &&
+      github.event.before == 'c50ce0ee77306f6fbc576e1dbd9b52275a84a8e5' &&
+      github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Send one test through the shared scanner
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python3 - <<'PY'
+          from scanner import telegram
+          from datetime import UTC, datetime
+          stamp = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
+          telegram(f"🔔 TEST · Polymarket scanners\nWeather + Wallet · {stamp}\nTelegram delivery check only. No trade or paper position opened.")
+          print("Telegram confirmed the test message at", stamp)
+          PY
