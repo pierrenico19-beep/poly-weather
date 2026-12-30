@@ -1,12 +1,12 @@
 event,station,captured,cutoff,kind,observed_c,ECMWF,GFS,ICON,MF,winner,checked
-highest-temperature-in-london-on-december-29-2026,EGLC,2026-12-29T22:20:14.772176+00:00,2026-12-30T00:00:00+00:00,HIGH,12,9.9,10.7,11.6,11.0,,
-highest-temperature-in-paris-on-december-29-2026,LFPB,2026-12-29T22:20:14.772176+00:00,2026-12-30T00:00:00+01:00,HIGH,11,9.5,10.0,9.9,10.2,,
-highest-temperature-in-munich-on-december-29-2026,EDDM,2026-12-29T22:20:14.772176+00:00,2026-12-30T00:00:00+01:00,HIGH,8,5.2,6.0,5.5,3.8,,
-highest-temperature-in-milan-on-december-29-2026,LIMC,2026-12-29T22:20:14.772176+00:00,2026-12-30T00:00:00+01:00,HIGH,11,1.6,5.2,2.1,3.0,,
-highest-temperature-in-madrid-on-december-29-2026,LEMD,2026-12-29T22:20:14.772176+00:00,2026-12-30T00:00:00+01:00,HIGH,18,6.6,9.9,6.5,5.1,,
-highest-temperature-in-warsaw-on-december-29-2026,EPWA,2026-12-29T22:20:14.772176+00:00,2026-12-30T00:00:00+01:00,HIGH,6,5.3,5.7,5.4,4.2,,
-highest-temperature-in-amsterdam-on-december-29-2026,EHAM,2026-12-29T22:20:14.772176+00:00,2026-12-30T00:00:00+01:00,HIGH,10,9.9,10.3,10.4,10.4,,
-lowest-temperature-in-london-on-december-29-2026,EGLC,2026-12-29T22:20:14.772176+00:00,2026-12-30T00:00:00+00:00,LOW,7,9.7,10.0,10.8,10.5,,
+highest-temperature-in-london-on-december-29-2026,EGLC,2026-12-29T22:20:14.772176+00:00,2026-12-30T00:00:00+00:00,HIGH,12,9.9,10.7,11.6,11.0,12°C,2026-12-30T02:36:41.363402+00:00
+highest-temperature-in-paris-on-december-29-2026,LFPB,2026-12-29T22:20:14.772176+00:00,2026-12-30T00:00:00+01:00,HIGH,11,9.5,10.0,9.9,10.2,11°C,2026-12-30T02:36:41.363402+00:00
+highest-temperature-in-munich-on-december-29-2026,EDDM,2026-12-29T22:20:14.772176+00:00,2026-12-30T00:00:00+01:00,HIGH,8,5.2,6.0,5.5,3.8,8°C,2026-12-30T02:36:41.363402+00:00
+highest-temperature-in-milan-on-december-29-2026,LIMC,2026-12-29T22:20:14.772176+00:00,2026-12-30T00:00:00+01:00,HIGH,11,1.6,5.2,2.1,3.0,11°C,2026-12-30T02:36:41.363402+00:00
+highest-temperature-in-madrid-on-december-29-2026,LEMD,2026-12-29T22:20:14.772176+00:00,2026-12-30T00:00:00+01:00,HIGH,18,6.6,9.9,6.5,5.1,18°C or higher,2026-12-30T02:36:41.363402+00:00
+highest-temperature-in-warsaw-on-december-29-2026,EPWA,2026-12-29T22:20:14.772176+00:00,2026-12-30T00:00:00+01:00,HIGH,6,5.3,5.7,5.4,4.2,6°C,2026-12-30T02:36:41.363402+00:00
+highest-temperature-in-amsterdam-on-december-29-2026,EHAM,2026-12-29T22:20:14.772176+00:00,2026-12-30T00:00:00+01:00,HIGH,10,9.9,10.3,10.4,10.4,11°C,2026-12-30T02:36:41.363402+00:00
+lowest-temperature-in-london-on-december-29-2026,EGLC,2026-12-29T22:20:14.772176+00:00,2026-12-30T00:00:00+00:00,LOW,7,9.7,10.0,10.8,10.5,7°C,2026-12-30T02:36:41.363402+00:00
 lowest-temperature-in-paris-on-december-29-2026,LFPB,2026-12-29T22:20:14.772176+00:00,2026-12-30T00:00:00+01:00,LOW,9,9.4,9.9,9.8,10.0,,
 lowest-temperature-in-munich-on-december-29-2026,EDDM,2026-12-29T22:20:14.772176+00:00,2026-12-30T00:00:00+01:00,LOW,5,4.5,5.8,5.4,3.3,,
 lowest-temperature-in-milan-on-december-29-2026,LIMC,2026-12-29T22:20:14.772176+00:00,2026-12-30T00:00:00+01:00,LOW,-3,1.6,5.0,1.6,2.9,,
@@ -29,3 +29,8 @@ highest-temperature-in-buenos-aires-on-december-29-2026,SAEZ,2026-12-29T22:20:14
 highest-temperature-in-toronto-on-december-29-2026,CYYZ,2026-12-29T22:20:14.772176+00:00,2026-12-30T00:00:00-05:00,HIGH,5,0.9,1.3,2.0,1.5,,
 highest-temperature-in-mexico-city-on-december-29-2026,MMMX,2026-12-29T22:20:14.772176+00:00,2026-12-30T00:00:00-06:00,HIGH,20,20.9,21.2,21.5,20.9,,
 highest-temperature-in-panama-city-on-december-29-2026,MPMG,2026-12-29T22:20:14.772176+00:00,2026-12-30T00:00:00-05:00,HIGH,33,30.4,30.7,30.9,31.6,,
+highest-temperature-in-seattle-on-december-29-2026,KSEA,2026-12-30T02:36:43.344182+00:00,2026-12-30T00:00:00-08:00,HIGH,10.6,7.8,7.5,8.4,8.1,,
+highest-temperature-in-denver-on-december-29-2026,KDEN,2026-12-30T02:36:43.344182+00:00,2026-12-30T00:00:00-07:00,HIGH,6.1,0.2,-0.4,0.5,0.7,,
+highest-temperature-in-los-angeles-on-december-29-2026,KLAX,2026-12-30T02:36:43.344182+00:00,2026-12-30T00:00:00-08:00,HIGH,16.1,15.1,14.1,14.8,15.4,,
+highest-temperature-in-san-francisco-on-december-29-2026,KSFO,2026-12-30T02:36:43.344182+00:00,2026-12-30T00:00:00-08:00,HIGH,13.9,14.4,13.9,15.3,15.5,,
+lowest-temperature-in-los-angeles-on-december-29-2026,KLAX,2026-12-30T02:36:43.344182+00:00,2026-12-30T00:00:00-08:00,LOW,11.7,13.1,12.7,13.3,13.3,,
