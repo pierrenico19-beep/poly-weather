@@ -4,6 +4,7 @@ import unittest
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from unittest.mock import patch
+from urllib.error import HTTPError
 from zoneinfo import ZoneInfo
 
 import markets as m
@@ -225,6 +226,53 @@ class Checks(unittest.TestCase):
             s.scan(rows, s.Config())
             s.scan(rows, s.Config())
         self.assertEqual(len(rows), 1)
+
+    def test_forecast_batch_recovery(self):
+        codes = [f"S{i}" for i in range(19)]
+        obs = {c: ([1], self.now, i, -i) for i, c in enumerate(codes)}
+        logs = []
+
+        def request(url, **params):
+            latitudes = params["latitude"].split(",")
+            if len(latitudes) == 19:
+                raise HTTPError(url, 503, "unavailable", {}, None)
+            self.assertEqual(params["models"], ",".join(w.MODELS.values()))
+            return [{"latitude": int(x)} for x in latitudes]
+
+        with patch("weather.get", side_effect=request) as get:
+            result = dict(w.forecast_batches(codes, obs, lambda *x: logs.append(x)))
+        self.assertEqual(get.call_count, 3)
+        self.assertEqual(logs[0][1], "HTTP 503")
+        self.assertEqual([result[c]["latitude"] for c in codes], list(range(19)))
+
+    def test_partial_forecast_does_not_shift_stations(self):
+        obs = {"A": ([1], self.now, 1, 2), "B": ([2], self.now, 3, 4)}
+        with patch("weather.get", side_effect=[[], OSError(), {"latitude": 3}]) as get:
+            rows = list(w.forecast_batches(list(obs), obs, lambda *args: None))
+        self.assertEqual(rows, [("B", {"latitude": 3})])
+        self.assertEqual(get.call_count, 3)
+
+    def test_no_split_on_rate_limit_or_denial(self):
+        obs = {"A": ([1], self.now, 1, 2), "B": ([2], self.now, 3, 4)}
+        for code in (401, 403, 429):
+            error = HTTPError(w.OM, code, "unavailable", {}, None)
+            with patch("weather.get", side_effect=error) as get:
+                self.assertEqual(list(w.forecast_batches(list(obs), obs, lambda *a: None)), [])
+                get.assert_called_once()
+
+    def test_outage_cannot_produce_a_setup(self):
+        rows = []
+        with (
+            patch("scanner.datetime", wraps=datetime) as dt,
+            patch("markets.discover", return_value=[self.event]),
+            patch("markets.books", return_value={"N": self.book}),
+            patch("markets.settle"),
+            patch("weather.fetch", return_value={}),
+        ):
+            dt.now.return_value = self.now
+            with self.assertRaisesRegex(RuntimeError, "Missing entire feed"):
+                s.scan(rows, s.Config())
+        self.assertEqual(rows, [])
 
     def test_read_only(self):
         with self.assertRaises(ValueError):

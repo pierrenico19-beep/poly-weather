@@ -5,6 +5,7 @@ import math
 import re
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from urllib.error import HTTPError
 from urllib.request import urlopen
 
 from public import get
@@ -119,6 +120,45 @@ def combine(observation, hourly, now, *, station=True):
     return Weather(obs, stamp, models)
 
 
+def forecast_batches(codes, observations, log):
+    """Retry one failed multi-station request in two independent groups."""
+    pending = [codes]
+    while pending:
+        group = pending.pop(0)
+        try:
+            models = get(
+                OM,
+                latitude=",".join(str(observations[c][2]) for c in group),
+                longitude=",".join(str(observations[c][3]) for c in group),
+                past_days=1,
+                forecast_days=2,
+                hourly="temperature_2m",
+                models=",".join(MODELS.values()),
+                timeformat="unixtime",
+                timezone="GMT",
+            )
+            if isinstance(models, dict):
+                models = [models]
+            if not isinstance(models, list) or len(models) != len(group):
+                raise ValueError("location count")
+        except (OSError, EOFError, ValueError) as exc:
+            status = exc.code if isinstance(exc, HTTPError) else None
+            reason = f"HTTP {status}" if status else type(exc).__name__
+            log("Open-Meteo", reason, f"({','.join(group)})")
+            # The HTTP client has already retried transient failures.
+            # Never split to work around provider limits or access denials.
+            if status in (401, 403, 429):
+                return
+            if group is codes and len(group) > 1 and (
+                status is None or status >= 500 or status in (400, 408, 413, 414, 422)
+            ):
+                mid = len(group) // 2
+                pending.extend([group[:mid], group[mid:]])
+                print("Retrying Open-Meteo in two smaller batches", flush=True)
+            continue
+        yield from zip(group, models, strict=True)
+
+
 def fetch(stations, log):
     """stations maps official station codes to aware local datetimes."""
     observations, result = {}, {}
@@ -141,30 +181,7 @@ def fetch(stations, log):
         except (StopIteration, OSError, ValueError, IndexError) as e:
             log("HKO", type(e).__name__)
     for codes in batches(list(observations), 25):
-
-        def coords(i, codes=codes):
-            return ",".join(str(observations[s][i]) for s in codes)
-
-        try:
-            models = get(
-                OM,
-                latitude=coords(2),
-                longitude=coords(3),
-                past_days=1,
-                forecast_days=2,
-                hourly="temperature_2m",
-                models=",".join(MODELS.values()),
-                timeformat="unixtime",
-                timezone="GMT",
-            )
-            if isinstance(models, dict):
-                models = [models]
-            if len(models) != len(codes):
-                raise ValueError("location count")
-        except (OSError, ValueError) as e:
-            log("Open-Meteo", type(e).__name__)
-            continue
-        for code, model in zip(codes, models):
+        for code, model in forecast_batches(codes, observations, log):
             try:
                 obs = observations[code]
                 if (
