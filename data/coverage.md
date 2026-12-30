@@ -13,7 +13,7 @@ All dates are included in the high and low counts. Only the market's own local d
 | Amsterdam | EHAM | Europe/Amsterdam | 33 | 33 | 66/66 | Outside window |
 | Ankara | LTAC | Europe/Istanbul | 22 | 22 | 44/44 | Outside window |
 | Atlanta | KATL | America/New_York | 33 | 0 | 33/33 | In window |
-| Austin | KAUS | America/Chicago | 33 | 33 | 66/66 | In window |
+| Austin | KAUS | America/Chicago | 33 | 33 | 66/66 | In window · 3 books unavailable or stale |
 | Beijing | ZBAA | Asia/Shanghai | 22 | 22 | 44/44 | Outside window |
 | Buenos Aires | SAEZ | America/Argentina/Buenos_Aires | 33 | 0 | 33/33 | In window |
 | Busan | RKPK | Asia/Seoul | 22 | 0 | 22/22 | Outside window |
@@ -21,29 +21,29 @@ All dates are included in the high and low counts. Only the market's own local d
 | Chengdu | ZUUU | Asia/Shanghai | 22 | 22 | 44/44 | Outside window |
 | Chicago | KORD | America/Chicago | 33 | 0 | 33/33 | In window |
 | Chongqing | ZUCK | Asia/Shanghai | 22 | 0 | 22/22 | Outside window |
-| Dallas | KDAL | America/Chicago | 33 | 0 | 33/33 | In window |
+| Dallas | KDAL | America/Chicago | 33 | 0 | 33/33 | In window · 2 books unavailable or stale |
 | Denver | KDEN | America/Denver | 33 | 0 | 33/33 | In window |
 | Guangzhou | ZGGG | Asia/Shanghai | 22 | 0 | 22/22 | Outside window |
 | Helsinki | EFHK | Europe/Helsinki | 22 | 22 | 44/44 | Outside window |
 | Hong Kong | HKO | Asia/Hong_Kong | 33 | 33 | 66/66 | Outside window |
-| Houston | KHOU | America/Chicago | 33 | 0 | 33/33 | In window · 4 books unavailable or stale |
+| Houston | KHOU | America/Chicago | 33 | 0 | 33/33 | In window |
 | Istanbul | LTFM | Europe/Istanbul | 22 | 0 | 22/22 | Outside window |
 | Jeddah | OEJN | Asia/Riyadh | 22 | 22 | 44/44 | Outside window |
 | Jinan | Unverified | Asia/Shanghai | 0 | 0 | 0/0 | No orderable outcomes |
 | Karachi | OPKC | Asia/Karachi | 22 | 11 | 33/33 | Outside window |
 | Kuala Lumpur | WMKK | Asia/Kuala_Lumpur | 22 | 0 | 22/22 | Outside window |
-| London | EGLC | Europe/London | 33 | 33 | 66/66 | In window |
+| London | EGLC | Europe/London | 33 | 33 | 66/66 | In window · 5 books unavailable or stale |
 | Los Angeles | KLAX | America/Los_Angeles | 33 | 33 | 66/66 | Outside window |
 | Lucknow | VILK | Asia/Kolkata | 22 | 0 | 22/22 | Outside window |
 | Madrid | LEMD | Europe/Madrid | 33 | 0 | 33/33 | Outside window |
 | Manila | RPLL | Asia/Manila | 22 | 0 | 22/22 | Outside window |
-| Mexico City | MMMX | America/Mexico_City | 33 | 33 | 66/66 | In window |
+| Mexico City | MMMX | America/Mexico_City | 33 | 33 | 66/66 | In window · 4 books unavailable or stale |
 | Miami | KMIA | America/New_York | 33 | 33 | 66/66 | In window |
 | Milan | LIMC | Europe/Rome | 33 | 33 | 66/66 | Outside window |
 | Moscow | UUWW | Europe/Moscow | 22 | 22 | 44/44 | Outside window |
 | Munich | EDDM | Europe/Berlin | 33 | 33 | 66/66 | Outside window |
-| NYC | KLGA | America/New_York | 33 | 33 | 66/66 | In window · 2 books unavailable or stale |
-| Panama City | MPMG | America/Panama | 33 | 0 | 33/33 | In window |
+| NYC | KLGA | America/New_York | 33 | 33 | 66/66 | In window |
+| Panama City | MPMG | America/Panama | 33 | 0 | 33/33 | In window · 1 books unavailable or stale |
 | Paris | LFPB | Europe/Paris | 33 | 33 | 66/66 | Outside window |
 | Qingdao | ZSQD | Asia/Shanghai | 22 | 0 | 22/22 | Outside window |
 | San Francisco | KSFO | America/Los_Angeles | 33 | 0 | 33/33 | Outside window |
