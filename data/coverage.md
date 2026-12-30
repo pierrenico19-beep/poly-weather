@@ -1,6 +1,6 @@
 # Daily temperature coverage
 
-49 cities with orderable outcomes · 49 highs · 25 lows · 16 in window with weather
+49 cities with orderable outcomes · 49 highs · 25 lows · 15 in window with weather
 
 202 distinct events · 2178 orderable outcomes · 2178 books returned.
 
@@ -10,8 +10,8 @@ All dates are included in the high and low counts. Only the market's own local d
 
 | City | Station | Local time zone | High buckets | Low buckets | Books / orderable | Status |
 |---|---|---|---:|---:|---:|---|
-| Amsterdam | EHAM | Europe/Amsterdam | 33 | 33 | 66/66 | In window · 5 books unavailable or stale |
-| Ankara | LTAC | Europe/Istanbul | 33 | 33 | 66/66 | In window · 9 books unavailable or stale |
+| Amsterdam | EHAM | Europe/Amsterdam | 33 | 33 | 66/66 | In window |
+| Ankara | LTAC | Europe/Istanbul | 33 | 33 | 66/66 | In window |
 | Atlanta | KATL | America/New_York | 33 | 0 | 33/33 | Outside window |
 | Austin | KAUS | America/Chicago | 33 | 33 | 66/66 | Outside window |
 | Beijing | ZBAA | Asia/Shanghai | 22 | 22 | 44/44 | Outside window |
@@ -24,27 +24,27 @@ All dates are included in the high and low counts. Only the market's own local d
 | Dallas | KDAL | America/Chicago | 33 | 0 | 33/33 | Outside window |
 | Denver | KDEN | America/Denver | 33 | 0 | 33/33 | Outside window |
 | Guangzhou | ZGGG | Asia/Shanghai | 22 | 0 | 22/22 | Outside window |
-| Helsinki | EFHK | Europe/Helsinki | 33 | 33 | 66/66 | In window |
+| Helsinki | EFHK | Europe/Helsinki | 33 | 33 | 66/66 | In window · 2 books unavailable or stale |
 | Hong Kong | HKO | Asia/Hong_Kong | 33 | 33 | 66/66 | Outside window |
 | Houston | KHOU | America/Chicago | 33 | 0 | 33/33 | Outside window |
-| Istanbul | LTFM | Europe/Istanbul | 33 | 0 | 33/33 | In window · 6 books unavailable or stale |
+| Istanbul | LTFM | Europe/Istanbul | 33 | 0 | 33/33 | In window |
 | Jeddah | OEJN | Asia/Riyadh | 33 | 33 | 66/66 | In window |
 | Jinan | Unverified | Asia/Shanghai | 0 | 0 | 0/0 | No orderable outcomes |
 | Karachi | OPKC | Asia/Karachi | 33 | 22 | 55/55 | In window |
 | Kuala Lumpur | WMKK | Asia/Kuala_Lumpur | 22 | 0 | 22/22 | Outside window |
-| London | EGLC | Europe/London | 33 | 33 | 66/66 | In window · 6 books unavailable or stale |
+| London | EGLC | Europe/London | 33 | 33 | 66/66 | In window |
 | Los Angeles | KLAX | America/Los_Angeles | 33 | 33 | 66/66 | Outside window |
-| Lucknow | VILK | Asia/Kolkata | 33 | 0 | 33/33 | In window · 5 books unavailable or stale |
-| Madrid | LEMD | Europe/Madrid | 33 | 0 | 33/33 | In window · 4 books unavailable or stale |
+| Lucknow | VILK | Asia/Kolkata | 33 | 0 | 33/33 | Outside window |
+| Madrid | LEMD | Europe/Madrid | 33 | 0 | 33/33 | In window |
 | Manila | RPLL | Asia/Manila | 22 | 0 | 22/22 | Outside window |
 | Mexico City | MMMX | America/Mexico_City | 33 | 33 | 66/66 | Outside window |
 | Miami | KMIA | America/New_York | 33 | 33 | 66/66 | Outside window |
-| Milan | LIMC | Europe/Rome | 33 | 33 | 66/66 | In window · 7 books unavailable or stale |
-| Moscow | UUWW | Europe/Moscow | 33 | 33 | 66/66 | In window · 6 books unavailable or stale |
-| Munich | EDDM | Europe/Berlin | 33 | 33 | 66/66 | In window · 7 books unavailable or stale |
+| Milan | LIMC | Europe/Rome | 33 | 33 | 66/66 | In window |
+| Moscow | UUWW | Europe/Moscow | 33 | 33 | 66/66 | In window |
+| Munich | EDDM | Europe/Berlin | 33 | 33 | 66/66 | In window |
 | NYC | KLGA | America/New_York | 33 | 33 | 66/66 | Outside window |
 | Panama City | MPMG | America/Panama | 33 | 0 | 33/33 | Outside window |
-| Paris | LFPB | Europe/Paris | 33 | 33 | 66/66 | In window · 5 books unavailable or stale |
+| Paris | LFPB | Europe/Paris | 33 | 33 | 66/66 | In window |
 | Qingdao | ZSQD | Asia/Shanghai | 22 | 0 | 22/22 | Outside window |
 | San Francisco | KSFO | America/Los_Angeles | 33 | 0 | 33/33 | Outside window |
 | Sao Paulo | SBGR | America/Sao_Paulo | 33 | 33 | 66/66 | Outside window |
@@ -54,7 +54,7 @@ All dates are included in the high and low counts. Only the market's own local d
 | Shenzhen | ZGSZ | Asia/Shanghai | 22 | 22 | 44/44 | Outside window |
 | Singapore | WSSS | Asia/Singapore | 22 | 0 | 22/22 | Outside window |
 | Taipei | RCSS | Asia/Taipei | 22 | 0 | 22/22 | Outside window |
-| Tel Aviv | LLBG | Asia/Jerusalem | 33 | 0 | 33/33 | In window · 5 books unavailable or stale |
+| Tel Aviv | LLBG | Asia/Jerusalem | 33 | 0 | 33/33 | In window |
 | Tokyo | RJTT | Asia/Tokyo | 22 | 22 | 44/44 | Outside window |
 | Toronto | CYYZ | America/Toronto | 33 | 0 | 33/33 | Outside window |
 | Warsaw | EPWA | Europe/Warsaw | 33 | 33 | 66/66 | In window |
