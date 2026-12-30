@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 
 from markets import books, fee, quote
 from public import GAMMA, get
+from wallet_intel import categories
 from wallet_intel.signals import ERRORS, MAX_AGE
 
 STAKE = 10
@@ -46,6 +47,8 @@ FIELDS = [
     "later_shares",
     "later_fee",
     "later_pnl",
+    "category",
+    "rules",
 ]
 
 
@@ -134,6 +137,10 @@ def evaluate(s, m, book, now, queued, max_age=MAX_AGE):
         ):
             return r
         r.update(question=safe(m["question"]), outcome=safe(outcomes[s["token"]]))
+        if r.get("category") not in categories.SPORTS:
+            sport = categories.sport_kind(r["event"], r["question"])
+            if sport or m.get("sportsMarketType") or m.get("gameId"):
+                r["category"] = sport or "Sports"
         if not 0 <= r["lag_s"] <= max_age:
             r.update(status="pass_late")
             return r
@@ -160,7 +167,9 @@ def evaluate(s, m, book, now, queued, max_age=MAX_AGE):
                 status="open",
                 shares=shares,
                 fee=fee(m, price, shares),
-                notice="queued" if queued else "paper",
+                notice=("queued" if categories.notify(r) else "silent")
+                if queued
+                else "paper",
             )
     except ERRORS:
         r.update(status="pass_unavailable")
@@ -170,7 +179,16 @@ def evaluate(s, m, book, now, queued, max_age=MAX_AGE):
 def enter(rows, ideas, queued, stop):
     seen = {r["event"] for r in rows}
     chosen = []
-    for s in sorted(ideas, key=lambda x: (-x["wallets"], -x["source_usd"], x["token"])):
+    for s in sorted(
+        ideas,
+        key=lambda x: (
+            x.get("category") not in categories.FOCUS,
+            not categories.notify(x),
+            -x["wallets"],
+            -x["source_usd"],
+            x["token"],
+        ),
+    ):
         if s["event"] not in seen and re.fullmatch("[A-Za-z0-9_-]+", s["event"]):
             chosen.append(s)
             seen.add(s["event"])
@@ -197,7 +215,7 @@ def follow_up(rows, now):
         if (
             r["status"] != "open"
             or r.get("later_status")
-            or r["notice"] in ("queued", "expired", "paper", "")
+            or r["notice"] in ("queued", "expired", "paper", "silent", "")
         ):
             continue
         receipt = datetime.fromisoformat(r["notice"])
@@ -248,7 +266,7 @@ def follow_up(rows, now):
 
 def card(r):
     return (
-        f"🔎 PAPER · {r['signal']}\n{r['question']}\n"
+        f"🔎 PAPER · {r['category']} · {r['signal']}\n{r['question']}\n"
         f"{r['outcome']} · {r['wallets']} account(s) · ${float(r['source_usd']):,.0f} observed\n"
         f"Source {100 * float(r['source_price']):.2f}¢ → ask {100 * float(r['ask']):.2f}¢ · {r['lag_s']}s lag\n"
         f"{r['shares']} paper shares · ${float(r['fee']):.3f} fee · hold to settlement\n"

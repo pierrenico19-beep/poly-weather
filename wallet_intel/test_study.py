@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
-from wallet_intel import paper, run, signals
+from wallet_intel import categories, paper, run, signals
 
 NOW = datetime(2026, 12, 29, tzinfo=UTC)
 T = int(NOW.timestamp())
@@ -15,12 +15,13 @@ FILL = {
     "event_slug": "event",
     "condition_id": "market",
     "token_id": "9",
+    "category": "Politics",
     "price": 0.2,
     "size": 5000,
     "timestamp": T - 40,
     "side": "BUY",
 }
-IDEA = next(signals.build({("fresh", "9"): list(signals.pool_buys([FILL]))}, T))
+IDEA = next(signals.build({("established", "9"): list(signals.pool_buys([FILL]))}, T))
 M = {
     "active": True,
     "closed": False,
@@ -202,3 +203,253 @@ class Study(unittest.TestCase):
         r["notice"] = (NOW - timedelta(minutes=16)).isoformat()
         paper.follow_up([r], NOW)
         self.assertEqual(r["later_status"], "missed")
+
+
+def history_rows(n=110):
+    return [
+        {
+            "event_slug": f"prior-{i}",
+            "condition_id": f"market-{i}",
+            "token_id": str(i),
+            "avg_price": 0.5,
+            "total_size": 200,
+            "total_pnl": 15,
+            "status": "CLOSED",
+            "last_event_at": T - (1 + 31 * (i % 3)) * 86400,
+        }
+        for i in range(n)
+    ]
+
+
+def page(rows):
+    return {"data": rows, "pagination": {"has_more": False}}
+
+
+class Routing(unittest.TestCase):
+    def test_loss_in_joint_history(self):
+        old = history_rows()
+        loss = dict(
+            old[0],
+            event_slug="unclaimed",
+            condition_id="lost",
+            token_id="loss",
+            status="REDEEMABLE",
+            current_price=0,
+            redeemable=True,
+            total_pnl=-1200,
+            total_size=2400,
+        )
+        win = dict(
+            loss,
+            condition_id="won",
+            token_id="win",
+            current_price=1,
+            total_pnl=15,
+            total_size=30,
+        )
+        with patch.object(
+            signals, "get", side_effect=[page(old), page([loss, loss, win])]
+        ) as api:
+            entries = signals.history("public")
+        self.assertEqual(
+            [c.kwargs["status"] for c in api.call_args_list], ["CLOSED", "REDEEMABLE"]
+        )
+        self.assertEqual(len(entries), 112)
+        self.assertTrue(signals.consistent(old, "target", T))
+        self.assertFalse(signals.consistent(entries, "target", T))
+        self.assertEqual(signals.metrics(entries)["ex_best"], 450)
+        self.assertEqual(len(signals.sample(entries, "unclaimed", T)), 110)
+        self.assertFalse(signals.sample(entries, "target", T - 100 * 86400))
+
+    def test_combined_history_is_newest_first(self):
+        past = history_rows(5)
+        recent = dict(
+            past[4],
+            token_id="new",
+            status="REDEEMABLE",
+            current_price=0,
+            redeemable=True,
+            last_event_at=T - 1,
+        )
+        with (
+            patch.object(signals, "HISTORY_LIMIT", 5),
+            patch.object(signals, "get", side_effect=[page(past), page([recent])]),
+        ):
+            positions = signals.history("x")
+        self.assertEqual(len(positions), 5)
+        self.assertEqual(positions[0], recent)
+
+    def test_partial_or_conflicting_history(self):
+        old = history_rows(1)
+        with (
+            patch.object(signals, "get", side_effect=[page(old), OSError()]),
+            self.assertRaises(OSError),
+        ):
+            signals.history("x")
+        with (
+            patch.object(
+                signals,
+                "get",
+                side_effect=[
+                    page(old),
+                    page(
+                        [
+                            dict(
+                                old[0],
+                                status="REDEEMABLE",
+                                current_price=0,
+                                redeemable=True,
+                            )
+                        ]
+                    ),
+                ],
+            ),
+            self.assertRaises(ValueError),
+        ):
+            signals.history("x")
+
+    def test_category_uses_distinct_events_and_excludes_best(self):
+        rows = history_rows()
+        labels = {
+            r["event_slug"]: ("Politics" if i < 10 else "Sports")
+            for i, r in enumerate(rows)
+        }
+        self.assertTrue(signals.specialist(rows, FILL, labels))
+        self.assertFalse(
+            signals.specialist(rows, dict(FILL, category="Awards"), labels)
+        )
+        self.assertFalse(
+            signals.specialist(rows, dict(FILL, event_slug="prior-1"), labels)
+        )
+        self.assertFalse(
+            signals.specialist(rows, FILL, {**labels, "prior-0": "Unknown"})
+        )
+        rows[0]["total_pnl"] = 300
+        for r in rows[1:10]:
+            r["total_pnl"] = -10
+        self.assertTrue(signals.consistent(rows, "event", T))
+        self.assertFalse(signals.specialist(rows, FILL, labels))
+
+    def test_passing_specialist_and_rejected_non_specialist(self):
+        positions = history_rows()
+        account = {
+            "data": {
+                "join_date": T - 500 * 86400,
+                "trades": 500,
+                "all_time_pnl": {"position_pnl": 30000, "realized_market_pnl": 30000},
+            }
+        }
+        labels = {r["event_slug"]: "Politics" for r in positions}
+        trade = dict(FILL, cash=1500)
+        with (
+            patch.object(
+                signals, "get", side_effect=[account, page(positions), page([])]
+            ),
+            patch.object(categories, "lookup", return_value=labels),
+        ):
+            kind, approved = signals.classify(
+                "x", [trade, dict(trade, category="Corporate")], T
+            )
+        self.assertEqual((kind, approved), ("established", [trade]))
+
+    def test_tags_and_priority(self):
+        for slug, tags, category in [
+            ("abc", ["Politics", "Sports"], "Sports"),
+            ("xyz", ["esports", "sports"], "Esports"),
+            ("epl-mun-sun-2026-12-30", [], "Sports"),
+            ("cs2-a-b", [], "Esports"),
+            ("will-china-act-2027-01-01", ["politics", "geopolitics"], "Geopolitics"),
+            ("election", ["politics"], "Politics"),
+            ("will-x-acquire-y", ["business"], "Corporate"),
+            ("film", ["oscars"], "Awards"),
+            ("untagged", [], "Unknown"),
+        ]:
+            self.assertEqual(
+                categories.category(
+                    {"slug": slug, "tags": [{"slug": t} for t in tags]}
+                ),
+                category,
+            )
+        with patch.object(categories, "get", side_effect=OSError()):
+            self.assertEqual(
+                categories.lookup(["epl-x", "untagged"]),
+                {"epl-x": "Sports", "untagged": "Unknown"},
+            )
+
+    def test_telegram_excludes_sports_and_unverified_records(self):
+        created = datetime.now(UTC).isoformat()
+        row = paper.evaluate(IDEA, M, BOOK, NOW, True)
+        row["checked_at"] = created
+        rows = [row] + [
+            dict(row, event="mute-" + str(i), category=c)
+            for i, c in enumerate(["Sports", "Esports", "Unknown"])
+        ]
+        rows += [
+            dict(row, event="epl-mute", category="Awards"),
+            dict(row, event="mute-old", rules="legacy"),
+            dict(row, event="mute-fresh", signal="Fresh concentration"),
+        ]
+        with (
+            tempfile.TemporaryDirectory() as root,
+            patch("scanner.telegram") as send,
+            patch.object(run.time, "sleep"),
+        ):
+            path = Path(root)
+            run.save(path, rows, {"start": "x", "stop": "y", "day": "z"})
+            run.deliver(
+                path, rows, {"start": "x", "stop": "y", "day": "z", "pending": "Weekly"}
+            )
+            self.assertEqual(send.call_count, 2)
+            self.assertIn("Politics", send.call_args_list[0].args[0])
+            self.assertNotIn(b"mute", send.call_args_list[1].args[1][1])
+            self.assertIn("mute-old", (path / "ledger.csv").read_text())
+            self.assertTrue(all(r["notice"] == "silent" for r in rows[1:]))
+
+    def test_silent_paper_still_settles(self):
+        for change in [
+            {"category": "Sports"},
+            {"category": "Esports"},
+            {"signal": "Fresh cluster"},
+        ]:
+            r = paper.evaluate(dict(IDEA, **change), M, BOOK, NOW, True)
+            self.assertEqual((r["status"], r["notice"]), ("open", "silent"))
+            paper.follow_up([r], NOW)
+            with patch.object(
+                paper,
+                "metadata",
+                return_value={
+                    "market": dict(
+                        M,
+                        closed=True,
+                        resolutionStatus="resolved",
+                        outcomePrices="[0,1]",
+                    )
+                },
+            ):
+                paper.settle([r], NOW)
+            self.assertEqual(r["pnl"], 39.6)
+        self.assertEqual(
+            paper.evaluate(
+                IDEA, dict(M, sportsMarketType="moneyline"), BOOK, NOW, True
+            )["notice"],
+            "silent",
+        )
+
+    def test_prioritize_at_profile_cap(self):
+        trades = [
+            dict(FILL, event_slug="game", timestamp=T - 1),
+            dict(FILL, event_slug="war", proxy_wallet="y", token_id="10"),
+        ]
+        with (
+            patch.object(signals, "recent", return_value=(trades, False)),
+            patch.object(signals, "time", return_value=T),
+            patch.object(signals, "MAX_USERS", 1),
+            patch.object(
+                categories,
+                "lookup",
+                return_value={"game": "Sports", "war": "Geopolitics"},
+            ),
+            patch.object(signals, "classify", return_value=("other", [])) as classify,
+        ):
+            signals.discover()
+            self.assertEqual(classify.call_args.args[0], "y")

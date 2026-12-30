@@ -3,9 +3,11 @@
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
+from math import isfinite
 from time import time
 
 from public import DATA, get
+from wallet_intel import categories
 
 WINDOW = 1800
 MAX_AGE = 600
@@ -66,34 +68,114 @@ def recent(now):
     return list(trades.values()), True
 
 
-def consistent(positions, event, cutoff):
-    # Exclude this event and any outcomes updated after the source fill.
+HISTORY_LIMIT = 500
+MIN_CATEGORY_EVENTS = 10
+MIN_ROI = 0.10
+
+
+class IncompleteHistory(ValueError):
+    """An ambiguous position must never inflate a trader's profitability."""
+
+
+def history(user):
+    """Fetch both sides of the lifecycle in the same order before taking a joint sample."""
+    rows = {}
+    for status in ("CLOSED", "REDEEMABLE"):
+        response = get(
+            DATA + "/positions",
+            user=user,
+            status=status,
+            limit=HISTORY_LIMIT,
+            sort_by="TIMESTAMP",
+            sort_direction="DESC",
+        )
+        batch = response["data"]
+        if response["pagination"]["has_more"] and len(batch) < HISTORY_LIMIT:
+            raise IncompleteHistory("Truncated history")
+        for p in batch:
+            if (
+                p["status"] != status
+                or not p["token_id"]
+                or not p["condition_id"]
+                or not p["event_slug"]
+            ):
+                raise IncompleteHistory("Invalid history")
+            if status == "REDEEMABLE" and (
+                not p["redeemable"] or float(p["current_price"]) not in (0, 0.5, 1)
+            ):
+                raise IncompleteHistory("Inconsistent redeemable position")
+            key = (p["condition_id"], p["token_id"])
+            # A lifecycle change during these two reads must not count twice.
+            if key in rows and rows[key] != p:
+                raise IncompleteHistory("Conflicting position snapshots")
+            rows[key] = p
+    return sorted(rows.values(), key=lambda p: p["last_event_at"], reverse=True)[
+        :HISTORY_LIMIT
+    ]
+
+
+def sample(positions, event, cutoff):
+    return [
+        p
+        for p in positions
+        if p["status"] in {"CLOSED", "REDEEMABLE"}
+        and p["event_slug"]
+        and p["event_slug"] != event
+        and 0 < p["last_event_at"] < cutoff
+    ]
+
+
+def metrics(positions):
     events, months, markets = Counter(), Counter(), Counter()
     gross = 0.0
     for p in positions:
-        if (
-            p["status"] != "CLOSED"
-            or not p["event_slug"]
-            or p["event_slug"] == event
-            or not 0 < p["last_event_at"] < cutoff
-        ):
-            continue
         value = float(p["total_pnl"])
         cost = float(p["avg_price"]) * float(p["total_size"])
-        if cost <= 0:
-            continue
+        if not isfinite(value) or not isfinite(cost) or cost <= 0:
+            raise IncompleteHistory("Invalid position economics")
         gross += cost
         events[p["event_slug"]] += value
         months[datetime.fromtimestamp(p["last_event_at"], UTC).strftime("%Y-%m")] += (
             value
         )
         markets[p["condition_id"]] += 1
+    pnl = sum(events.values())
+    return {
+        "markets": len(markets),
+        "events": len(events),
+        "profitable_months": sum(v > 0 for v in months.values()),
+        "multiple": sum(v > 1 for v in markets.values()),
+        "roi": pnl / gross if gross else 0.0,
+        "ex_best": pnl - max(events.values(), default=0.0),
+    }
+
+
+def consistent(positions, event, cutoff):
+    m = metrics(sample(positions, event, cutoff))
     return (
-        len(markets) >= 100
-        and sum(v > 1 for v in markets.values()) / len(markets) < 0.1
-        and sum(v > 0 for v in months.values()) >= 3
-        and sum(events.values()) >= 0.10 * gross
-        and sum(events.values()) > max(events.values())
+        m["markets"] >= 100
+        and m["multiple"] < 0.1 * m["markets"]
+        and m["profitable_months"] >= 3
+        and m["roi"] >= MIN_ROI
+        and m["ex_best"] > 0
+    )
+
+
+def specialist(positions, trade, labels):
+    category = trade["category"]
+    if category in (categories.UNKNOWN, "Other"):
+        return False
+    rows = sample(positions, trade["event_slug"], trade["timestamp"])
+    # Missing classifications must not remove just the losing part of a history.
+    if any(
+        labels.get(r["event_slug"], categories.UNKNOWN) == categories.UNKNOWN
+        for r in rows
+    ):
+        return False
+    relevant = [r for r in rows if labels[r["event_slug"]] == category]
+    m = metrics(relevant)
+    return (
+        m["events"] >= MIN_CATEGORY_EVENTS and m["roi"] >= MIN_ROI and m["ex_best"] > 0
     )
 
 
@@ -104,13 +186,13 @@ def classify(user, buys, now):
             return "unknown", []
         age = now - stats["join_date"]
         if 0 <= age < 3 * DAY and stats["trades"] <= 5:
-            history = get(DATA + "/activity", user=user, type="TRADE", limit=500)
-            if history["pagination"]["has_more"]:
+            activity = get(DATA + "/activity", user=user, type="TRADE", limit=500)
+            if activity["pagination"]["has_more"]:
                 return "incomplete", []
             amounts = Counter()
             sold = set()
             tokens = defaultdict(set)
-            for t in history["data"]:
+            for t in activity["data"]:
                 if t["side"] == "BUY":
                     amounts[t["event_slug"]] += float(t["usdc_size"])
                     tokens[t["event_slug"]].add(t["token_id"])
@@ -132,21 +214,23 @@ def classify(user, buys, now):
             and float(pnl.get("realized_market_pnl") or 0) >= 20000
             and float(pnl.get("position_pnl") or 0) >= 20000
         ):
-            positions = get(
-                DATA + "/positions",
-                user=user,
-                status="CLOSED",
-                limit=500,
-                sort_by="TIMESTAMP",
-                sort_direction="DESC",
-            )["data"]
-            return "established", [
+            positions = history(user)
+            short = [
                 t
                 for t in buys
                 if t["cash"] >= 999.99999
                 and consistent(positions, t["event_slug"], t["timestamp"])
             ]
+            if not short:
+                return "global_rejected", []
+            labels = categories.lookup([p["event_slug"] for p in positions])
+            if categories.UNKNOWN in labels.values():
+                return "incomplete_categories", []
+            qualified = [t for t in short if specialist(positions, t, labels)]
+            return ("established" if qualified else "category_rejected"), qualified
         return "other", []
+    except IncompleteHistory:
+        return "incomplete_history", []
     except ERRORS:
         return "failed", []
 
@@ -191,6 +275,8 @@ def build(groups, now):
         cash = sum(t["cash"] for t in rows)
         yield {
             "signal": label,
+            "category": latest.get("category", categories.UNKNOWN),
+            "rules": "v2",
             "token": token,
             "condition": latest["condition_id"],
             "event": latest["event_slug"],
@@ -213,14 +299,27 @@ def discover():
             t["cash"] >= 999.99999 or counts[t["token_id"]] >= 5
         ):
             by_user[t["proxy_wallet"]].append(t)
-    users = sorted(
-        by_user, key=lambda u: max(t["timestamp"] for t in by_user[u]), reverse=True
-    )[:MAX_USERS]
+    labels = categories.lookup(
+        [t["event_slug"] for group in by_user.values() for t in group]
+    )
+    for group in by_user.values():
+        for t in group:
+            t["category"] = labels[t["event_slug"]]
+
+    def rank(u):
+        return (
+            any(t["category"] in categories.FOCUS for t in by_user[u]),
+            max(t["timestamp"] for t in by_user[u]),
+        )
+
+    users = sorted(by_user, key=rank, reverse=True)[:MAX_USERS]
     out = Counter(
         fills=len(trades),
         window_truncated=int(truncated),
         eligible_wallets=len(by_user),
         screened=len(users),
+        priority_wallets=sum(rank(u)[0] for u in users),
+        unknown_events=sum(c == categories.UNKNOWN for c in labels.values()),
         feed_lag=now - max((t["timestamp"] for t in trades), default=0)
         if trades
         else -1,

@@ -2,12 +2,13 @@
 
 import argparse
 import csv
+import io
 import json
 import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from wallet_intel import paper, signals
+from wallet_intel import categories, paper, signals
 
 
 def stats(rows):
@@ -38,16 +39,57 @@ def recap(rows, state):
     )
 
 
+def ledger(rows):
+    stream = io.StringIO(newline="")
+    writer = csv.DictWriter(stream, fieldnames=paper.FIELDS, lineterminator="\n")
+    writer.writeheader()
+    writer.writerows(rows)
+    return stream.getvalue()
+
+
+def backfill(rows):
+    legacy = [r for r in rows if not r.get("rules")]
+    labels = categories.lookup([r["event"] for r in legacy])
+    for r in legacy:
+        r["category"] = labels[r["event"]]
+        r["rules"] = "legacy"
+
+
+def comparison(rows):
+    current = [r for r in rows if r.get("rules") == "v2"]
+    return "\n\n".join(
+        [
+            "## Results by screen",
+            "Before the correction · "
+            + stats([r for r in rows if r.get("rules") == "legacy"]),
+            "Updated screen · " + stats(current),
+            "Telegram-eligible · "
+            + stats([r for r in current if categories.notify(r)]),
+            "Paper only · " + stats([r for r in current if not categories.notify(r)]),
+            "## Updated screen by category",
+            *[
+                c + " · " + stats([r for r in current if r["category"] == c])
+                for c in dict.fromkeys(
+                    (
+                        *categories.FOCUS,
+                        *categories.SPORTS,
+                        *sorted({r["category"] for r in current}),
+                    )
+                )
+            ],
+        ]
+    )
+
+
 def save(path, rows, state):
     path.mkdir(parents=True, exist_ok=True)
-    with (path / "ledger.csv").open("w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=paper.FIELDS, lineterminator="\n")
-        w.writeheader()
-        w.writerows(rows)
+    (path / "ledger.csv").write_text(ledger(rows), encoding="utf-8")
     (path / "state.json").write_text(json.dumps(state, indent=2) + "\n")
     (path / "results.md").write_text(
         "# Public trade study\n\n"
         f"Entries from {state['start']} until {state['stop']} UTC. Last active scan day {state['day']}.\n\n"
+        + comparison(rows)
+        + "\n\n## All versions combined\n\n"
         + recap(rows, state).replace("\n", "\n\n")
         + "\n\nROI covers settled entry costs including fees. Ex best removes the single best settled event. "
         "Unsettled risk is excluded. A positive total alone cannot demonstrate an edge.\n\n"
@@ -61,6 +103,10 @@ def deliver(path, rows, state):
     for r in rows:
         if r["notice"] != "queued":
             continue
+        if not categories.notify(r):
+            r["notice"] = "silent"
+            save(path, rows, state)
+            continue
         if datetime.now(UTC) - datetime.fromisoformat(r["checked_at"]) > timedelta(
             minutes=5
         ):
@@ -71,9 +117,12 @@ def deliver(path, rows, state):
         save(path, rows, state)
         time.sleep(1.1)
     if state.get("pending"):
+        report = [r for r in rows if categories.notify(r)]
         telegram(
-            state["pending"] + "\n" + recap(rows, state),
-            ("wallet-paper.csv", (path / "ledger.csv").read_bytes()),
+            state["pending"]
+            + "\nUpdated screen · alert-eligible only\n"
+            + recap(report, state),
+            ("wallet-paper.csv", ledger(report).encode()),
         )
         state.pop("pending")
         save(path, rows, state)
@@ -94,6 +143,7 @@ def run(path, mode):
             "stop": (now + timedelta(days=90)).isoformat(),
             "week": 0,
         }
+    backfill(rows)
     if mode == "deliver":
         deliver(path, rows, state)
         return
