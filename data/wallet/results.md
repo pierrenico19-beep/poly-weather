@@ -4,7 +4,7 @@ Entries from 2026-12-29T22:56:29+00:00 until 2027-03-29T22:56:29+00:00 UTC. Last
 
 ## Results by screen
 
-Before the correction · 5 open · 2 skipped · 2 settled · 50.0% profitable · net $-8.98 · ROI -43.9% · ex best $-10.41 · worst $-10.41
+Before the correction · 4 open · 2 skipped · 3 settled · 33.3% profitable · net $-19.13 · ROI -62.5% · ex best $-20.56 · worst $-10.41
 
 Updated screen · 2 open · 0 skipped · 0 settled
 
@@ -30,15 +30,15 @@ Esports · 0 open · 0 skipped · 0 settled
 
 Wallet study · paper only
 
-7 open · 2 skipped · 2 settled · 50.0% profitable · net $-8.98 · ROI -43.9% · ex best $-10.41 · worst $-10.41
+6 open · 2 skipped · 3 settled · 33.3% profitable · net $-19.13 · ROI -62.5% · ex best $-20.56 · worst $-10.41
 
-After Telegram · 5/7 still fillable · 0 settled · net $+0.00
+After Telegram · 5/7 still fillable · 1 settled · net $-10.15
 
 Fresh concentration — 0 open · 0 skipped · 0 settled
 
 Fresh cluster — 0 open · 0 skipped · 0 settled
 
-Established — 7 open · 2 skipped · 2 settled · 50.0% profitable · net $-8.98 · ROI -43.9% · ex best $-10.41 · worst $-10.41
+Established — 6 open · 2 skipped · 3 settled · 33.3% profitable · net $-19.13 · ROI -62.5% · ex best $-20.56 · worst $-10.41
 
 Established consensus — 0 open · 0 skipped · 0 settled
 
