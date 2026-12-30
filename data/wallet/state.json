@@ -2,17 +2,17 @@
   "start": "2026-12-29T22:56:29+00:00",
   "stop": "2027-03-29T22:56:29+00:00",
   "week": 0,
-  "day": "2026-12-29",
+  "day": "2026-12-30",
   "first_scan_sample": {
-    "fills": 322,
+    "fills": 1768,
     "window_truncated": 0,
-    "eligible_wallets": 24,
-    "screened": 24,
-    "feed_lag": 11,
-    "unknown": 3,
-    "other": 17,
-    "established": 4,
-    "signals": 0
+    "eligible_wallets": 71,
+    "screened": 71,
+    "feed_lag": 2,
+    "other": 49,
+    "established": 17,
+    "unknown": 5,
+    "signals": 2
   },
   "started": true
 }
