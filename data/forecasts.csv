@@ -84,3 +84,6 @@ lowest-temperature-in-amsterdam-on-december-30-2026,EHAM,2026-12-30T17:20:55.418
 lowest-temperature-in-helsinki-on-december-30-2026,EFHK,2026-12-30T17:20:55.418889+00:00,2026-12-31T00:00:00+02:00,LOW,-2,0.4,2.0,0.7,-2.4,,
 lowest-temperature-in-jeddah-on-december-30-2026,OEJN,2026-12-30T17:20:55.418889+00:00,2026-12-31T00:00:00+03:00,LOW,23,21.1,20.8,22.6,23.0,,
 lowest-temperature-in-karachi-on-december-30-2026,OPKC,2026-12-30T17:20:55.418889+00:00,2026-12-31T00:00:00+05:00,LOW,15,14.4,17.4,15.9,15.7,,
+lowest-temperature-in-sao-paulo-on-december-30-2026,SBGR,2026-12-30T19:00:47.631296+00:00,2026-12-31T00:00:00-03:00,LOW,23,25.6,26.0,25.5,26.6,,
+highest-temperature-in-sao-paulo-on-december-30-2026,SBGR,2026-12-30T19:00:47.631296+00:00,2026-12-31T00:00:00-03:00,HIGH,37,35.1,34.2,34.6,36.6,,
+highest-temperature-in-buenos-aires-on-december-30-2026,SAEZ,2026-12-30T19:00:47.631296+00:00,2026-12-31T00:00:00-03:00,HIGH,23,22.5,24.3,22.6,21.7,,
