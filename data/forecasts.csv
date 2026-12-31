@@ -108,11 +108,11 @@ highest-temperature-in-los-angeles-on-december-30-2026,KLAX,2026-12-31T00:00:38.
 highest-temperature-in-san-francisco-on-december-30-2026,KSFO,2026-12-31T00:00:38.399860+00:00,2026-12-31T00:00:00-08:00,HIGH,15.0,13.3,11.5,13.2,12.7,58°F to 59°F,2026-12-31T13:15:29.223258+00:00
 highest-temperature-in-wellington-on-december-31-2026,NZWN,2026-12-31T03:00:48.847738+00:00,2027-01-01T00:00:00+13:00,HIGH,25,21.3,21.0,21.8,21.4,25°C,2026-12-31T12:00:31.234841+00:00
 lowest-temperature-in-wellington-on-december-31-2026,NZWN,2026-12-31T03:00:48.847738+00:00,2027-01-01T00:00:00+13:00,LOW,18,17.9,18.0,18.1,17.6,18°C,2026-12-31T12:00:31.234841+00:00
-highest-temperature-in-seoul-on-december-31-2026,RKSI,2026-12-31T07:00:41.947564+00:00,2027-01-01T00:00:00+09:00,HIGH,2,0.8,1.5,2.1,2.1,,
-highest-temperature-in-tokyo-on-december-31-2026,RJTT,2026-12-31T07:00:41.947564+00:00,2027-01-01T00:00:00+09:00,HIGH,8,7.6,10.4,8.6,7.5,,
-highest-temperature-in-busan-on-december-31-2026,RKPK,2026-12-31T07:00:41.947564+00:00,2027-01-01T00:00:00+09:00,HIGH,7,8.5,8.9,9.3,9.9,,
-lowest-temperature-in-seoul-on-december-31-2026,RKSI,2026-12-31T07:00:41.947564+00:00,2027-01-01T00:00:00+09:00,LOW,-1,-7.8,-4.3,-7.3,-5.4,,
-lowest-temperature-in-tokyo-on-december-31-2026,RJTT,2026-12-31T07:00:41.947564+00:00,2027-01-01T00:00:00+09:00,LOW,5,4.8,6.6,6.1,5.8,,
+highest-temperature-in-seoul-on-december-31-2026,RKSI,2026-12-31T07:00:41.947564+00:00,2027-01-01T00:00:00+09:00,HIGH,2,0.8,1.5,2.1,2.1,2°C,2026-12-31T16:00:25.109871+00:00
+highest-temperature-in-tokyo-on-december-31-2026,RJTT,2026-12-31T07:00:41.947564+00:00,2027-01-01T00:00:00+09:00,HIGH,8,7.6,10.4,8.6,7.5,8°C,2026-12-31T16:00:25.109871+00:00
+highest-temperature-in-busan-on-december-31-2026,RKPK,2026-12-31T07:00:41.947564+00:00,2027-01-01T00:00:00+09:00,HIGH,7,8.5,8.9,9.3,9.9,7°C,2026-12-31T16:00:25.109871+00:00
+lowest-temperature-in-seoul-on-december-31-2026,RKSI,2026-12-31T07:00:41.947564+00:00,2027-01-01T00:00:00+09:00,LOW,-1,-7.8,-4.3,-7.3,-5.4,-7°C,2026-12-31T16:00:25.109871+00:00
+lowest-temperature-in-tokyo-on-december-31-2026,RJTT,2026-12-31T07:00:41.947564+00:00,2027-01-01T00:00:00+09:00,LOW,5,4.8,6.6,6.1,5.8,5°C,2026-12-31T16:00:25.109871+00:00
 highest-temperature-in-shanghai-on-december-31-2026,ZSPD,2026-12-31T08:00:30.049278+00:00,2027-01-01T00:00:00+08:00,HIGH,10,10.5,11.5,10.2,9.7,,
 highest-temperature-in-singapore-on-december-31-2026,WSSS,2026-12-31T08:00:30.049278+00:00,2027-01-01T00:00:00+08:00,HIGH,31,27.7,26.8,28.1,27.4,,
 highest-temperature-in-taipei-on-december-31-2026,RCSS,2026-12-31T08:00:30.049278+00:00,2027-01-01T00:00:00+08:00,HIGH,26,20.1,23.0,21.5,22.6,,
@@ -154,3 +154,5 @@ lowest-temperature-in-milan-on-december-31-2026,LIMC,2026-12-31T15:01:19.555877+
 lowest-temperature-in-warsaw-on-december-31-2026,EPWA,2026-12-31T15:01:19.555877+00:00,2027-01-01T00:00:00+01:00,LOW,4,5.6,5.8,5.8,4.7,,
 highest-temperature-in-amsterdam-on-december-31-2026,EHAM,2026-12-31T15:30:42.852508+00:00,2027-01-01T00:00:00+01:00,HIGH,7,5.6,6.5,6.5,6.5,,
 lowest-temperature-in-amsterdam-on-december-31-2026,EHAM,2026-12-31T15:30:42.852508+00:00,2027-01-01T00:00:00+01:00,LOW,4,2.3,5.4,5.3,5.5,,
+highest-temperature-in-london-on-december-31-2026,EGLC,2026-12-31T16:00:42.218820+00:00,2027-01-01T00:00:00+00:00,HIGH,8,5.7,6.6,7.3,6.8,,
+lowest-temperature-in-london-on-december-31-2026,EGLC,2026-12-31T16:00:42.218820+00:00,2027-01-01T00:00:00+00:00,LOW,4,3.5,4.6,4.3,4.2,,
