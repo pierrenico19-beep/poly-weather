@@ -129,3 +129,4 @@ lowest-temperature-in-shanghai-on-december-31-2026,ZSPD,2026-12-31T08:00:30.0492
 lowest-temperature-in-beijing-on-december-31-2026,ZBAA,2026-12-31T08:00:30.049278+00:00,2027-01-01T00:00:00+08:00,LOW,-7,-11.5,-8.9,-11.3,-9.8,,
 lowest-temperature-in-chengdu-on-december-31-2026,ZUUU,2026-12-31T08:00:30.049278+00:00,2027-01-01T00:00:00+08:00,LOW,5,4.0,8.8,6.1,6.6,,
 lowest-temperature-in-shenzhen-on-december-31-2026,ZGSZ,2026-12-31T08:00:30.049278+00:00,2027-01-01T00:00:00+08:00,LOW,18,16.2,21.0,17.8,16.8,,
+highest-temperature-in-lucknow-on-december-31-2026,VILK,2026-12-31T10:30:55.832329+00:00,2027-01-01T00:00:00+05:30,HIGH,19,18.5,21.7,17.8,19.2,,
