@@ -16,14 +16,14 @@ Each condition is counted once under its first eligible signal. Net returns incl
 
 ## Forecast checks
 
-140 of 174 station events graded. The first snapshot per event is frozen even when no trade qualifies. Each estimate combines the observed extreme with that model’s remaining forecast. Scores measure the exact winning bucket, independently of price.
+144 of 175 station events graded. The first snapshot per event is frozen even when no trade qualifies. Each estimate combines the observed extreme with that model’s remaining forecast. Scores measure the exact winning bucket, independently of price.
 
 | Model | High hits | Low hits | Combined |
 |---|---:|---:|---:|
-| ECMWF | 82/93 (88.2%) | 31/47 (66.0%) | 113/140 (80.7%) |
-| GFS | 80/93 (86.0%) | 34/47 (72.3%) | 114/140 (81.4%) |
-| ICON | 78/93 (83.9%) | 38/47 (80.9%) | 116/140 (82.9%) |
-| MF | 87/93 (93.5%) | 33/47 (70.2%) | 120/140 (85.7%) |
+| ECMWF | 84/96 (87.5%) | 32/48 (66.7%) | 116/144 (80.6%) |
+| GFS | 82/96 (85.4%) | 35/48 (72.9%) | 117/144 (81.2%) |
+| ICON | 80/96 (83.3%) | 39/48 (81.2%) | 119/144 (82.6%) |
+| MF | 89/96 (92.7%) | 34/48 (70.8%) | 123/144 (85.4%) |
 
 Models share inputs. Several contracts can reflect one weather event. Small samples and correlated outcomes can make the observed win rate misleading.
 
