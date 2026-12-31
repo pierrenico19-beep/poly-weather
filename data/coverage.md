@@ -55,9 +55,9 @@ All dates are included in the high and low counts. Only the market's own local d
 | Singapore | WSSS | Asia/Singapore | 33 | 0 | 33/33 | Outside window |
 | Taipei | RCSS | Asia/Taipei | 33 | 0 | 33/33 | Outside window |
 | Tel Aviv | LLBG | Asia/Jerusalem | 33 | 0 | 33/33 | Outside window |
-| Tokyo | RJTT | Asia/Tokyo | 33 | 33 | 66/66 | In window |
+| Tokyo | RJTT | Asia/Tokyo | 33 | 33 | 66/66 | In window · 5 books unavailable or stale |
 | Toronto | CYYZ | America/Toronto | 22 | 0 | 22/22 | Outside window |
 | Warsaw | EPWA | Europe/Warsaw | 33 | 33 | 66/66 | Outside window |
-| Wellington | NZWN | Pacific/Auckland | 33 | 33 | 66/66 | In window |
+| Wellington | NZWN | Pacific/Auckland | 33 | 33 | 66/66 | In window · 2 books unavailable or stale |
 | Wuhan | ZHHH | Asia/Shanghai | 33 | 0 | 33/33 | Outside window |
 | Zhengzhou | Unverified | Asia/Shanghai | 0 | 0 | 0/0 | No orderable outcomes |
