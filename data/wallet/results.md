@@ -6,15 +6,15 @@ Entries from 2026-12-29T22:56:29+00:00 until 2027-03-29T22:56:29+00:00 UTC. Last
 
 Before the correction · 1 open · 2 skipped · 6 settled · 50.0% profitable · net $-16.34 · ROI -26.7% · ex best $-23.67 · worst $-10.41
 
-Updated screen · 1 open · 5 skipped · 7 settled · 57.1% profitable · net $+12.39 · ROI +17.3% · ex best $-4.32 · worst $-10.31
+Updated screen · 2 open · 5 skipped · 7 settled · 57.1% profitable · net $+12.39 · ROI +17.3% · ex best $-4.32 · worst $-10.31
 
-Telegram-eligible · 0 open · 2 skipped · 0 settled
+Telegram-eligible · 1 open · 2 skipped · 0 settled
 
 Paper only · 1 open · 3 skipped · 7 settled · 57.1% profitable · net $+12.39 · ROI +17.3% · ex best $-4.32 · worst $-10.31
 
 ## Updated screen by category
 
-Geopolitics · 0 open · 0 skipped · 0 settled
+Geopolitics · 1 open · 0 skipped · 0 settled
 
 Politics · 0 open · 1 skipped · 0 settled
 
@@ -32,7 +32,7 @@ Crypto · 0 open · 2 skipped · 0 settled
 
 Wallet study · paper only
 
-2 open · 7 skipped · 13 settled · 53.8% profitable · net $-3.96 · ROI -3.0% · ex best $-20.67 · worst $-10.41
+3 open · 7 skipped · 13 settled · 53.8% profitable · net $-3.96 · ROI -3.0% · ex best $-20.67 · worst $-10.41
 
 After Telegram · 5/7 still fillable · 4 settled · net $-7.61
 
@@ -40,7 +40,7 @@ Fresh concentration — 0 open · 1 skipped · 0 settled
 
 Fresh cluster — 0 open · 0 skipped · 0 settled
 
-Established — 2 open · 6 skipped · 13 settled · 53.8% profitable · net $-3.96 · ROI -3.0% · ex best $-20.67 · worst $-10.41
+Established — 3 open · 6 skipped · 13 settled · 53.8% profitable · net $-3.96 · ROI -3.0% · ex best $-20.67 · worst $-10.41
 
 Established consensus — 0 open · 0 skipped · 0 settled
 
