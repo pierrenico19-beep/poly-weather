@@ -50,7 +50,7 @@ PY
 
 The strategy, paper CSV, pending card fields and Actions logs are public. Telegram credentials stay in Actions secrets. Use only a trusted branch, review workflow changes, and restrict write access. If you need privacy, run locally. The hosted job refuses private repos because 96 runs/day exceed the included minutes of GitHub Free. [Standard hosted Linux runs in public repos are free](https://docs.github.com/en/actions/concepts/billing-and-usage). No paid APIs, artifact storage or external databases. Uses [Open-Meteo](https://open-meteo.com/en/terms) for personal noncommercial evaluation only. Forecast data © Open-Meteo contributors, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
-The schedule is 07, 22, 37 and 52 minutes past each UTC hour, avoiding the top of the hour. Each city enters and leaves the window in its own IANA time zone. [Scheduled runs can be delayed or dropped](https://docs.github.com/en/actions/how-tos/troubleshoot-workflows). Check Actions after prolonged inactivity. Concurrency is serialized. Only changed state is committed. There is no heartbeat notification.
+The hosted deployment uses external workflow dispatch every 15 minutes for weather and every five minutes for the wallet study. Native GitHub schedules provide extra runs. Weather uses 07, 22, 37 and 52 minutes past each UTC hour. Each city enters and leaves the window in its own IANA time zone. [Scheduled runs can be delayed or dropped](https://docs.github.com/en/actions/how-tos/troubleshoot-workflows). Check Actions after prolonged inactivity. Concurrency is serialized per scanner. Only changed state is committed. There is no heartbeat notification.
 
 ## Which cities are covered?
 
@@ -85,6 +85,12 @@ For a 25°C high bucket the edges are 24.5°C and 25.5°C. A measured 27.5°C qu
 ## Measuring prediction accuracy
 
 The first available in-window forecast for every eligible METAR event is saved once in °C, independent of price, model agreement and trading. Each model’s raw remaining extreme is combined with the observed high or low at capture. Its prediction is checked against the final Polymarket bucket using that market’s units and rounding edges. All buckets must have settled with one unique YES winner. The report excludes unresolved, disputed or ambiguous outcomes from accuracy. These are daily bucket predictions, a different measure from NO paper win rate. Varying entry hours can make some events easier to predict. The trial does not adjust thresholds based on its own results.
+
+### Forecast availability
+
+The scanner saves validated hourly series from [Open-Meteo](https://open-meteo.com/) in `data/forecast-cache.json` between runners. A second scan within five minutes reuses them to reduce duplicate requests. Otherwise the scanner requests new forecasts. HTTP 429 stops further forecast requests for that scan. If a request fails, only a matching station, coordinates and local date with complete four-model coverage retrieved within 20 minutes may be used. Reuse never resets the timestamp. The time measures time since download, not the model publication date.
+
+Every scan still requests new station observations and order books and recalculates the bias and remaining hours. A returned model with an invalid grid or incomplete series blocks that station. The log reports cache use, and any affected paper entry includes the original UTC retrieval time in the card and `cached_forecast_at` field. A complete outage without usable data still fails the job so it remains visible. A failed scan cannot be reconstructed from later prices.
 
 ## Ledger and delivery
 

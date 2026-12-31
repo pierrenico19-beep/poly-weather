@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -eu
 case "${1:-weather}" in
-  weather) git add -- data/ledger.csv data/summary.json data/forecasts.csv data/trial.md data/coverage.md ;;
+  weather) git add -- data/ledger.csv data/summary.json data/forecasts.csv data/trial.md data/coverage.md data/forecast-cache.json ;;
   wallet) git add -- data/wallet/ledger.csv data/wallet/state.json data/wallet/results.md ;;
   *) exit 2 ;;
 esac

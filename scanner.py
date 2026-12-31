@@ -47,7 +47,8 @@ OLD_FIELDS = [
 ]
 
 
-FIELDS = OLD_FIELDS + ["ecmwf", "gfs", "icon", "mf", "spread_c", "guarded", "version"]
+V2_FIELDS = OLD_FIELDS + ["ecmwf", "gfs", "icon", "mf", "spread_c", "guarded", "version"]
+FIELDS = V2_FIELDS + ["cached_forecast_at"]
 
 
 @dataclass(frozen=True)
@@ -85,6 +86,8 @@ class Config:
 def candidate(event, m, book, loc, obs, cfg, now):
     code, local, midnight, high = loc
     if now >= midnight or (now - obs.asof).total_seconds() > 5400:
+        return None
+    if obs.cached_at is not None and not 0 <= now.timestamp() - obs.cached_at <= weather.MAX_CACHE_AGE:
         return None
     quote = markets.quote(book, m["conditionId"], now)
     if quote is None:
@@ -129,12 +132,14 @@ def candidate(event, m, book, loc, obs, cfg, now):
         settled="",
         sent="",
         version="2",
+        cached_forecast_at=datetime.fromtimestamp(obs.cached_at, UTC).isoformat()
+        if obs.cached_at is not None else "",
         **lock,
     )
     return {k: str(v) for k, v in info.items()}
 
 
-def scan(rows, cfg, samples=None, report=None):
+def scan(rows, cfg, samples=None, report=None, cache=None):
     now = datetime.now(UTC)
     errors = []
 
@@ -166,7 +171,7 @@ def scan(rows, cfg, samples=None, report=None):
             log(event["slug"], str(e))
     stations = {loc[0]: loc[1] for loc in locations.values()}
     with ThreadPoolExecutor(2) as pool:
-        feed = pool.submit(weather.fetch, stations, log)
+        feed = pool.submit(weather.fetch, stations, log, cache)
         books = markets.books([t for t, _, _ in listings], log)
         observations = feed.result()
     seen = {r["condition_id"] for r in rows}
@@ -250,6 +255,9 @@ def scan(rows, cfg, samples=None, report=None):
         f"{len(events)} events · {len(books)}/{len(listings)} books · "
         f"{len(observations)}/{len(stations)} stations × 4 models · {len(errors)} warnings"
     )
+    cached = sum(w.cached_at is not None for w in observations.values())
+    if cached:
+        health += f" · {cached} cached forecasts"
     print(health, "·", len(rows) - before, "new setups")
     if not books or (stations and not observations):
         raise RuntimeError("Missing entire feed. Check run logs.")
@@ -272,6 +280,8 @@ def card(r):
     if r.get("version") == "2":
         values = " · ".join(f"{k} {float(r[k.lower()]):.1f}" for k in weather.MODELS)
         models = f"{values}{u}\n"
+        if r.get("cached_forecast_at"):
+            models += f"Cached forecast from {r['cached_forecast_at'][11:16]} UTC\n"
         if r["reason"] == "forecast":
             models += f"Adjusted {float(r['guarded']):.1f}{u} · spread {float(r['spread_c']):.1f}°C\n"
     netwin = shares * (1 - price) - fee
@@ -384,9 +394,11 @@ def load(path):
     if ledger.exists():
         with ledger.open(encoding="utf8", newline="") as stream:
             reader = csv.DictReader(stream)
-            if reader.fieldnames not in (FIELDS, OLD_FIELDS):
+            if reader.fieldnames not in (FIELDS, V2_FIELDS, OLD_FIELDS):
                 raise ValueError("Unrecognized CSV header")
             rows = list(reader)
+            for row in rows:
+                row.setdefault("cached_forecast_at", "")
             if reader.fieldnames == OLD_FIELDS:
                 for row in rows:
                     row.update({k: "" for k in FIELDS if k not in row})
@@ -436,7 +448,9 @@ def main():
     start = state.setdefault("trial_start", datetime.now(UTC).isoformat())
     samples = performance.load(args.data)
     report = {}
-    health = scan(rows, Config.env(), samples, report)
+    cache_path = args.data / "forecast-cache.json"
+    cache = weather.read_cache(cache_path)
+    health = scan(rows, Config.env(), samples, report, cache)
     today = datetime.now(UTC).date()
     date = (today - timedelta(days=1)).isoformat()
     recap = summary(rows, date, health)
@@ -454,6 +468,7 @@ def main():
     if args.mode == "queue":
         reporting.queue_week(state, datetime.now(UTC))
     performance.save(args.data, rows, samples, start)
+    weather.write_cache(cache_path, cache)
     (args.data / "coverage.md").write_text(report["coverage"], encoding="utf8")
     save(args.data, rows, state)
 

@@ -1,9 +1,10 @@
 """Station-day extrema with an independent Open-Meteo envelope. All inputs in °C."""
 
 import csv
+import json
 import math
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from urllib.error import HTTPError
 from urllib.request import urlopen
@@ -13,6 +14,7 @@ from public import get
 AWC = "https://aviationweather.gov/api/data/metar"
 HKO = "https://data.weather.gov.hk/weatherAPI/hko_data/regional-weather/latest_since_midnight_maxmin.csv"
 OM = "https://api.open-meteo.com/v1/forecast"
+MAX_CACHE_AGE = 20 * 60
 
 
 MODELS = {
@@ -35,6 +37,7 @@ class Weather:
     observed: list
     asof: datetime
     models: dict[str, Projection]
+    cached_at: int | None = None
 
 
 def batches(items, size):
@@ -122,12 +125,13 @@ def combine(observation, hourly, now, *, station=True):
 
 def forecast_batches(codes, observations, log):
     """Retry one failed multi-station request in two independent groups."""
-    pending = [codes]
+    pending = [(group, True) for group in batches(codes, 25)]
     while pending:
-        group = pending.pop(0)
+        group, may_split = pending.pop(0)
         try:
             models = get(
                 OM,
+                retry_rate_limit=False,
                 latitude=",".join(str(observations[c][2]) for c in group),
                 longitude=",".join(str(observations[c][3]) for c in group),
                 past_days=1,
@@ -149,19 +153,85 @@ def forecast_batches(codes, observations, log):
             # Never split to work around provider limits or access denials.
             if status in (401, 403, 429):
                 return
-            if group is codes and len(group) > 1 and (
+            if may_split and len(group) > 1 and (
                 status is None or status >= 500 or status in (400, 408, 413, 414, 422)
             ):
                 mid = len(group) // 2
-                pending.extend([group[:mid], group[mid:]])
+                pending.extend([(group[:mid], False), (group[mid:], False)])
                 print("Retrying Open-Meteo in two smaller batches", flush=True)
             continue
         yield from zip(group, models, strict=True)
 
 
-def fetch(stations, log):
+def read_cache(path):
+    if not path.exists():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf8"))
+        if isinstance(data, dict):
+            return data
+    except (OSError, ValueError):
+        pass
+    print("Ignoring unreadable forecast cache", flush=True)
+    return {}
+
+
+def write_cache(path, cache):
+    path.parent.mkdir(exist_ok=True, parents=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(cache, sort_keys=True, separators=(",", ":")) + "\n",
+                   encoding="utf8")
+    tmp.replace(path)
+
+
+def forecasts(stations, observations, cache, log):
+    """Only cache model series. Always recompute with this scan's observations."""
+    recent, result, refresh = {}, {}, []
+    for code, obs in observations.items():
+        local = stations[code]
+        entry = cache.get(code)
+        try:
+            if entry is not None:
+                age = local.timestamp() - entry["at"]
+                if (type(entry["at"]) is int and 0 <= age <= MAX_CACHE_AGE
+                        and entry["day"] == local.date().isoformat()
+                        and entry["coords"] == list(obs[2:])):
+                    w = combine(obs, entry["hourly"], local, station=code != "HKO")
+                    recent[code] = replace(w, cached_at=entry["at"])
+                    if age < 300:  # duplicate/backup trigger
+                        continue
+        except (ValueError, KeyError, TypeError, IndexError, OverflowError):
+            log(code, "invalid forecast cache")
+        refresh.append(code)
+
+    for code, model in forecast_batches(refresh, observations, log):
+        obs, local = observations[code], stations[code]
+        # Never mask a grid mismatch or an incomplete new forecast.
+        recent.pop(code, None)
+        try:
+            if not (abs(model["latitude"] - obs[2]) <= 0.25
+                    and abs(model["longitude"] - obs[3]) <= 0.25):
+                raise ValueError("grid mismatch")
+            hourly = model["hourly"]
+            result[code] = combine(obs, hourly, local, station=code != "HKO")
+            cache[code] = dict(at=int(local.timestamp()), day=local.date().isoformat(),
+                               coords=list(obs[2:]), hourly=hourly)
+        except (ValueError, KeyError, TypeError) as e:
+            log(code, str(e))
+    if recent:
+        print("Reused validated Open-Meteo forecasts (seconds old):",
+              {c: int(stations[c].timestamp() - w.cached_at) for c, w in recent.items()},
+              flush=True)
+    result.update(recent)
+    for code in list(cache):
+        if code not in result:
+            del cache[code]
+    return result
+
+
+def fetch(stations, log, cache=None):
     """stations maps official station codes to aware local datetimes."""
-    observations, result = {}, {}
+    observations = {}
     for codes in batches([s for s in stations if s != "HKO"], 6):
         try:
             rows = get(AWC, ids=",".join(codes), format="json", hours=26)
@@ -180,21 +250,7 @@ def fetch(stations, log):
             observations["HKO"] = hk(stations["HKO"])
         except (StopIteration, OSError, ValueError, IndexError) as e:
             log("HKO", type(e).__name__)
-    for codes in batches(list(observations), 25):
-        for code, model in forecast_batches(codes, observations, log):
-            try:
-                obs = observations[code]
-                if (
-                    abs(model["latitude"] - obs[2]) > 0.25
-                    or abs(model["longitude"] - obs[3]) > 0.25
-                ):
-                    raise ValueError("grid mismatch")
-                result[code] = combine(
-                    obs, model["hourly"], stations[code], station=code != "HKO"
-                )
-            except (ValueError, KeyError, TypeError) as e:
-                log(code, str(e))
-    return result
+    return forecasts(stations, observations, cache if cache is not None else {}, log)
 
 
 def bounds(label):

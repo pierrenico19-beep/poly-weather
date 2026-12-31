@@ -274,6 +274,93 @@ class Checks(unittest.TestCase):
                 s.scan(rows, s.Config())
         self.assertEqual(rows, [])
 
+    def seeded_cache(self, count=1):
+        stations = {f"S{i}": self.now for i in range(count)}
+        obs = {c: ([4], self.now, i, -i) for i, c in enumerate(stations)}
+        hourly = {"time": [int(self.now.replace(hour=0).timestamp()) + i * 3600
+                           for i in range(25)]}
+        hourly.update({"temperature_2m_" + m: [5] * 25 for m in w.MODELS.values()})
+        models = [dict(latitude=i, longitude=-i, hourly=hourly) for i in range(count)]
+        cache = {}
+        with patch("weather.get", return_value=models):
+            ready = w.forecasts(stations, obs, cache, self.fail)
+        self.assertEqual(len(ready), count)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "forecast-cache.json"
+            w.write_cache(path, cache)
+            return w.read_cache(path)
+
+    def test_rate_limit_uses_prior_models_with_new_measurements(self):
+        cache = self.seeded_cache(17)
+        later = self.now + timedelta(minutes=15)
+        stations = {c: later for c in cache}
+        obs = {f"S{i}": ([4, 9], later, i, -i) for i in range(17)}
+        with patch("weather.get", side_effect=HTTPError(w.OM, 429, "", {}, None)) as get:
+            result = w.forecasts(stations, obs, cache, lambda *a: None)
+            get.assert_called_once()
+            self.assertFalse(get.call_args.kwargs["retry_rate_limit"])
+        self.assertEqual(len(result), 17)
+        self.assertEqual(result["S0"].observed, [4, 9])
+        self.assertEqual(result["S0"].models["GFS"].error, 4)
+        self.assertEqual(cache["S0"]["at"], self.now.timestamp())
+
+    def test_cache_cannot_replace_missing_observations(self):
+        cache = self.seeded_cache()
+        with patch("weather.get", return_value=[]) as get:
+            self.assertEqual(w.fetch({"S0": self.now}, lambda *a: None, cache), {})
+            get.assert_called_once()
+
+    def test_cache_restrictions(self):
+        later = self.now + timedelta(minutes=15)
+        for change in ("expired", "future", "day", "coords", "missing", "bad"):
+            with self.subTest(change=change):
+                cache = self.seeded_cache()
+                item = cache["S0"]
+                if change == "expired":
+                    item["at"] = int(later.timestamp()) - 1201
+                elif change == "future":
+                    item["at"] = int(later.timestamp()) + 1
+                elif change == "day":
+                    item["day"] = "2026-12-28"
+                elif change == "coords":
+                    item["coords"] = [1, 1]
+                elif change == "missing":
+                    del item["hourly"]["temperature_2m_ecmwf_ifs"]
+                else:
+                    cache["S0"] = "invalid"
+                with patch("weather.get", side_effect=HTTPError(w.OM, 429, "", {}, None)):
+                    result = w.forecasts({"S0": later}, {"S0": ([5], later, 0, 0)},
+                                         cache, lambda *a: None)
+                self.assertEqual(result, {})
+
+    def test_duplicate_run_does_not_extend_cache_or_request_again(self):
+        cache = self.seeded_cache()
+        later = self.now + timedelta(minutes=3)
+        with patch("weather.get") as get:
+            f = w.forecasts({"S0": later}, {"S0": ([6], later, 0, 0)}, cache, self.fail)
+            get.assert_not_called()
+        self.assertEqual(f["S0"].cached_at, self.now.timestamp())
+
+    def test_invalid_new_model_vetoes_cache(self):
+        cache = self.seeded_cache()
+        later = self.now + timedelta(minutes=15)
+        with patch("weather.get", return_value=dict(latitude=0, longitude=0, hourly={})):
+            f = w.forecasts({"S0": later}, {"S0": ([6], later, 0, 0)}, cache, lambda *a: None)
+        self.assertEqual(f, {})
+
+    def test_rate_limit_stops_later_batches_and_http_retries(self):
+        obs = {str(i): ([1], self.now, 0, 0) for i in range(30)}
+        with patch("urllib.request.urlopen", side_effect=HTTPError(w.OM, 429, "", {}, None)) as req:
+            self.assertEqual(list(w.forecast_batches(list(obs), obs, lambda *a: None)), [])
+            req.assert_called_once()
+
+    def test_cached_card_and_expiry_at_confirmation(self):
+        stamp = int(self.now.timestamp()) - 900
+        self.obs = w.Weather([1, 5], self.now, self.obs.models, stamp)
+        self.assertIn("Cached forecast from 21:45 UTC", s.card(self.entry()))
+        self.obs = w.Weather([1, 5], self.now, self.obs.models, stamp - 301)
+        self.assertIsNone(self.entry())
+
     def test_read_only(self):
         with self.assertRaises(ValueError):
             public.get(public.CLOB + "/other", body=[])

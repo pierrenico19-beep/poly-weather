@@ -12,7 +12,7 @@ DATA = "https://data-api.polymarket.com/v2"
 CLOB = "https://clob.polymarket.com"
 
 
-def get(url, *, body=None, **params):
+def get(url, *, body=None, retry_rate_limit=True, **params):
     if params:
         url += "?" + urllib.parse.urlencode(params, doseq=True)
     if body is not None and url != CLOB + "/books":
@@ -40,7 +40,8 @@ def get(url, *, body=None, **params):
             if attempt == 2 or (
                 isinstance(exc, urllib.error.HTTPError)
                 and exc.code < 500
-                and exc.code not in (408, 429)
+                and exc.code != 408
+                and (exc.code != 429 or not retry_rate_limit)
             ):
                 raise
             time.sleep(2**attempt)
