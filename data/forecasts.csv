@@ -152,3 +152,5 @@ lowest-temperature-in-paris-on-december-31-2026,LFPB,2026-12-31T15:01:19.555877+
 lowest-temperature-in-munich-on-december-31-2026,EDDM,2026-12-31T15:01:19.555877+00:00,2027-01-01T00:00:00+01:00,LOW,2,1.2,2.2,0.5,0.5,,
 lowest-temperature-in-milan-on-december-31-2026,LIMC,2026-12-31T15:01:19.555877+00:00,2027-01-01T00:00:00+01:00,LOW,5,0.6,3.7,0.8,1.7,,
 lowest-temperature-in-warsaw-on-december-31-2026,EPWA,2026-12-31T15:01:19.555877+00:00,2027-01-01T00:00:00+01:00,LOW,4,5.6,5.8,5.8,4.7,,
+highest-temperature-in-amsterdam-on-december-31-2026,EHAM,2026-12-31T15:30:42.852508+00:00,2027-01-01T00:00:00+01:00,HIGH,7,5.6,6.5,6.5,6.5,,
+lowest-temperature-in-amsterdam-on-december-31-2026,EHAM,2026-12-31T15:30:42.852508+00:00,2027-01-01T00:00:00+01:00,LOW,4,2.3,5.4,5.3,5.5,,
