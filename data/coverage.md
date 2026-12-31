@@ -14,11 +14,11 @@ All dates are included in the high and low counts. Only the market's own local d
 | Ankara | LTAC | Europe/Istanbul | 33 | 33 | 66/66 | Outside window |
 | Atlanta | KATL | America/New_York | 33 | 0 | 33/33 | Outside window |
 | Austin | KAUS | America/Chicago | 33 | 33 | 66/66 | Outside window |
-| Beijing | ZBAA | Asia/Shanghai | 33 | 33 | 66/66 | In window · 1 books unavailable or stale |
+| Beijing | ZBAA | Asia/Shanghai | 33 | 33 | 66/66 | In window |
 | Buenos Aires | SAEZ | America/Argentina/Buenos_Aires | 22 | 0 | 22/22 | Outside window |
 | Busan | RKPK | Asia/Seoul | 33 | 0 | 33/33 | In window |
 | Cape Town | FACT | Africa/Johannesburg | 33 | 0 | 33/33 | Outside window |
-| Chengdu | ZUUU | Asia/Shanghai | 33 | 33 | 66/66 | In window |
+| Chengdu | ZUUU | Asia/Shanghai | 33 | 33 | 66/66 | In window · 5 books unavailable or stale |
 | Chicago | KORD | America/Chicago | 33 | 0 | 33/33 | Outside window |
 | Chongqing | ZUCK | Asia/Shanghai | 33 | 0 | 33/33 | In window |
 | Dallas | KDAL | America/Chicago | 33 | 0 | 33/33 | Outside window |
@@ -52,12 +52,12 @@ All dates are included in the high and low counts. Only the market's own local d
 | Seoul | RKSI | Asia/Seoul | 33 | 33 | 66/66 | In window |
 | Shanghai | ZSPD | Asia/Shanghai | 33 | 33 | 66/66 | In window |
 | Shenzhen | ZGSZ | Asia/Shanghai | 33 | 33 | 66/66 | In window |
-| Singapore | WSSS | Asia/Singapore | 33 | 0 | 33/33 | In window |
-| Taipei | RCSS | Asia/Taipei | 33 | 0 | 33/33 | In window |
+| Singapore | WSSS | Asia/Singapore | 33 | 0 | 33/33 | In window · 5 books unavailable or stale |
+| Taipei | RCSS | Asia/Taipei | 33 | 0 | 33/33 | In window · 4 books unavailable or stale |
 | Tel Aviv | LLBG | Asia/Jerusalem | 33 | 0 | 33/33 | Outside window |
-| Tokyo | RJTT | Asia/Tokyo | 33 | 33 | 66/66 | In window |
+| Tokyo | RJTT | Asia/Tokyo | 33 | 33 | 66/66 | In window · 7 books unavailable or stale |
 | Toronto | CYYZ | America/Toronto | 22 | 0 | 22/22 | Outside window |
 | Warsaw | EPWA | Europe/Warsaw | 33 | 33 | 66/66 | Outside window |
-| Wellington | NZWN | Pacific/Auckland | 33 | 33 | 66/66 | In window |
-| Wuhan | ZHHH | Asia/Shanghai | 33 | 0 | 33/33 | In window |
+| Wellington | NZWN | Pacific/Auckland | 33 | 33 | 66/66 | In window · 4 books unavailable or stale |
+| Wuhan | ZHHH | Asia/Shanghai | 33 | 0 | 33/33 | In window · 2 books unavailable or stale |
 | Zhengzhou | Unverified | Asia/Shanghai | 0 | 0 | 0/0 | No orderable outcomes |
