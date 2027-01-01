@@ -2,9 +2,9 @@
 
 48 cities with orderable outcomes · 48 highs · 24 lows · 5 in window with weather
 
-217 distinct events · 2321 orderable outcomes · 2321 books returned.
+212 distinct events · 2288 orderable outcomes · 2288 books returned.
 
-Source event counts overlap and are deduplicated by event ID. daily-temperature 217 · highest-temperature 145 · lowest-temperature 72 · weather 217.
+Source event counts overlap and are deduplicated by event ID. daily-temperature 212 · highest-temperature 142 · lowest-temperature 70 · weather 212.
 
 All dates are included in the high and low counts. Only the market's own local date from 16:00 through midnight can trigger paper entries. Returned books still have to pass quote and depth checks. The table updates when coverage changes. See [run times and individual warnings](https://github.com/pierrenico19-beep/poly-weather/actions).
 
@@ -12,7 +12,7 @@ All dates are included in the high and low counts. Only the market's own local d
 |---|---|---|---:|---:|---:|---|
 | Amsterdam | EHAM | Europe/Amsterdam | 33 | 33 | 66/66 | Outside window |
 | Ankara | LTAC | Europe/Istanbul | 33 | 33 | 66/66 | Outside window |
-| Atlanta | KATL | America/New_York | 33 | 0 | 33/33 | Outside window |
+| Atlanta | KATL | America/New_York | 22 | 0 | 22/22 | Outside window |
 | Austin | KAUS | America/Chicago | 33 | 33 | 66/66 | Outside window |
 | Beijing | ZBAA | Asia/Shanghai | 33 | 33 | 66/66 | Outside window |
 | Buenos Aires | SAEZ | America/Argentina/Buenos_Aires | 22 | 0 | 22/22 | Outside window |
@@ -22,7 +22,7 @@ All dates are included in the high and low counts. Only the market's own local d
 | Chicago | KORD | America/Chicago | 33 | 0 | 33/33 | Outside window |
 | Chongqing | ZUCK | Asia/Shanghai | 33 | 0 | 33/33 | Outside window |
 | Dallas | KDAL | America/Chicago | 33 | 0 | 33/33 | Outside window |
-| Denver | KDEN | America/Denver | 33 | 0 | 33/33 | In window · 2 books unavailable or stale |
+| Denver | KDEN | America/Denver | 33 | 0 | 33/33 | In window · 3 books unavailable or stale |
 | Guangzhou | ZGGG | Asia/Shanghai | 33 | 0 | 33/33 | Outside window |
 | Helsinki | EFHK | Europe/Helsinki | 33 | 33 | 66/66 | Outside window |
 | Hong Kong | HKO | Asia/Hong_Kong | 44 | 44 | 88/88 | Outside window |
@@ -32,12 +32,12 @@ All dates are included in the high and low counts. Only the market's own local d
 | Jinan | Unverified | Asia/Shanghai | 0 | 0 | 0/0 | No orderable outcomes |
 | Kuala Lumpur | WMKK | Asia/Kuala_Lumpur | 33 | 0 | 33/33 | Outside window |
 | London | EGLC | Europe/London | 33 | 33 | 66/66 | Outside window |
-| Los Angeles | KLAX | America/Los_Angeles | 33 | 33 | 66/66 | In window · 3 books unavailable or stale |
+| Los Angeles | KLAX | America/Los_Angeles | 33 | 33 | 66/66 | In window · 7 books unavailable or stale |
 | Lucknow | VILK | Asia/Kolkata | 33 | 0 | 33/33 | Outside window |
 | Madrid | LEMD | Europe/Madrid | 33 | 0 | 33/33 | Outside window |
 | Manila | RPLL | Asia/Manila | 33 | 0 | 33/33 | Outside window |
 | Mexico City | MMMX | America/Mexico_City | 33 | 33 | 66/66 | Outside window |
-| Miami | KMIA | America/New_York | 33 | 33 | 66/66 | Outside window |
+| Miami | KMIA | America/New_York | 22 | 22 | 44/44 | Outside window |
 | Milan | LIMC | Europe/Rome | 33 | 33 | 66/66 | Outside window |
 | Moscow | UUWW | Europe/Moscow | 33 | 33 | 66/66 | Outside window |
 | Munich | EDDM | Europe/Berlin | 33 | 33 | 66/66 | Outside window |
@@ -45,9 +45,9 @@ All dates are included in the high and low counts. Only the market's own local d
 | Panama City | MPMG | America/Panama | 22 | 0 | 22/22 | Outside window |
 | Paris | LFPB | Europe/Paris | 33 | 33 | 66/66 | Outside window |
 | Qingdao | ZSQD | Asia/Shanghai | 33 | 0 | 33/33 | Outside window |
-| San Francisco | KSFO | America/Los_Angeles | 33 | 0 | 33/33 | In window · 6 books unavailable or stale |
+| San Francisco | KSFO | America/Los_Angeles | 33 | 0 | 33/33 | In window · 3 books unavailable or stale |
 | Sao Paulo | SBGR | America/Sao_Paulo | 22 | 22 | 44/44 | Outside window |
-| Seattle | KSEA | America/Los_Angeles | 33 | 0 | 33/33 | In window · 5 books unavailable or stale |
+| Seattle | KSEA | America/Los_Angeles | 33 | 0 | 33/33 | In window · 2 books unavailable or stale |
 | Seoul | RKSI | Asia/Seoul | 33 | 33 | 66/66 | Outside window |
 | Shanghai | ZSPD | Asia/Shanghai | 33 | 33 | 66/66 | Outside window |
 | Shenzhen | ZGSZ | Asia/Shanghai | 33 | 33 | 66/66 | Outside window |
