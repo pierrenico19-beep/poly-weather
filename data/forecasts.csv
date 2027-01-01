@@ -209,10 +209,10 @@ highest-temperature-in-jeddah-on-january-1-2027,OEJN,2027-01-01T13:00:33.696609+
 lowest-temperature-in-ankara-on-january-1-2027,LTAC,2027-01-01T13:00:33.696609+00:00,2027-01-02T00:00:00+03:00,LOW,-6,0.7,3.2,-0.8,-0.5,-6°C,2027-01-01T22:00:21.703747+00:00
 lowest-temperature-in-moscow-on-january-1-2027,UUWW,2027-01-01T13:00:33.696609+00:00,2027-01-02T00:00:00+03:00,LOW,1,-1.6,-1.1,-1.1,-2.2,0°C,2027-01-01T22:00:21.703747+00:00
 lowest-temperature-in-jeddah-on-january-1-2027,OEJN,2027-01-01T13:00:33.696609+00:00,2027-01-02T00:00:00+03:00,LOW,20,22.1,23.5,25.8,24.0,20°C,2027-01-01T22:00:21.703747+00:00
-highest-temperature-in-tel-aviv-on-january-1-2027,LLBG,2027-01-01T14:01:02.922230+00:00,2027-01-02T00:00:00+02:00,HIGH,18,16.4,16.4,17.7,16.6,,
-highest-temperature-in-helsinki-on-january-1-2027,EFHK,2027-01-01T14:01:02.922230+00:00,2027-01-02T00:00:00+02:00,HIGH,5,3.7,3.8,4.0,3.9,,
-highest-temperature-in-cape-town-on-january-1-2027,FACT,2027-01-01T14:01:02.922230+00:00,2027-01-02T00:00:00+02:00,HIGH,23,22.2,22.6,22.9,22.1,,
-lowest-temperature-in-helsinki-on-january-1-2027,EFHK,2027-01-01T14:01:02.922230+00:00,2027-01-02T00:00:00+02:00,LOW,3,1.5,3.0,2.7,2.3,,
+highest-temperature-in-tel-aviv-on-january-1-2027,LLBG,2027-01-01T14:01:02.922230+00:00,2027-01-02T00:00:00+02:00,HIGH,18,16.4,16.4,17.7,16.6,18°C,2027-01-01T23:00:25.229846+00:00
+highest-temperature-in-helsinki-on-january-1-2027,EFHK,2027-01-01T14:01:02.922230+00:00,2027-01-02T00:00:00+02:00,HIGH,5,3.7,3.8,4.0,3.9,5°C,2027-01-01T23:00:25.229846+00:00
+highest-temperature-in-cape-town-on-january-1-2027,FACT,2027-01-01T14:01:02.922230+00:00,2027-01-02T00:00:00+02:00,HIGH,23,22.2,22.6,22.9,22.1,23°C,2027-01-01T23:00:25.229846+00:00
+lowest-temperature-in-helsinki-on-january-1-2027,EFHK,2027-01-01T14:01:02.922230+00:00,2027-01-02T00:00:00+02:00,LOW,3,1.5,3.0,2.7,2.3,3°C,2027-01-01T23:00:25.229846+00:00
 highest-temperature-in-paris-on-january-1-2027,LFPB,2027-01-01T15:00:41.108696+00:00,2027-01-02T00:00:00+01:00,HIGH,10,7.5,8.6,9.3,9.0,,
 highest-temperature-in-munich-on-january-1-2027,EDDM,2027-01-01T15:00:41.108696+00:00,2027-01-02T00:00:00+01:00,HIGH,8,5.0,6.5,6.0,7.1,,
 highest-temperature-in-milan-on-january-1-2027,LIMC,2027-01-01T15:00:41.108696+00:00,2027-01-02T00:00:00+01:00,HIGH,7,5.3,5.5,5.8,4.4,,
@@ -241,3 +241,4 @@ highest-temperature-in-dallas-on-january-1-2027,KDAL,2027-01-01T22:00:31.465887+
 highest-temperature-in-chicago-on-january-1-2027,KORD,2027-01-01T22:00:31.465887+00:00,2027-01-02T00:00:00-06:00,HIGH,5.6,4.0,4.4,4.5,4.0,,
 highest-temperature-in-austin-on-january-1-2027,KAUS,2027-01-01T22:00:31.465887+00:00,2027-01-02T00:00:00-06:00,HIGH,26.1,25.5,25.2,26.3,24.6,,
 highest-temperature-in-houston-on-january-1-2027,KHOU,2027-01-01T22:00:31.465887+00:00,2027-01-02T00:00:00-06:00,HIGH,25.6,22.8,24.6,23.3,22.7,,
+highest-temperature-in-denver-on-january-1-2027,KDEN,2027-01-01T23:00:42.377933+00:00,2027-01-02T00:00:00-07:00,HIGH,16.7,10.7,12.3,12.3,12.8,,
