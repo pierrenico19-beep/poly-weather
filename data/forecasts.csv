@@ -224,3 +224,5 @@ lowest-temperature-in-munich-on-january-1-2027,EDDM,2027-01-01T15:00:41.108696+0
 lowest-temperature-in-milan-on-january-1-2027,LIMC,2027-01-01T15:00:41.108696+00:00,2027-01-02T00:00:00+01:00,LOW,-3,1.7,1.9,3.3,1.3,,
 lowest-temperature-in-warsaw-on-january-1-2027,EPWA,2027-01-01T15:00:41.108696+00:00,2027-01-02T00:00:00+01:00,LOW,2,1.4,2.7,1.1,0.0,,
 lowest-temperature-in-amsterdam-on-january-1-2027,EHAM,2027-01-01T15:00:41.108696+00:00,2027-01-02T00:00:00+01:00,LOW,2,1.7,2.5,2.5,2.9,,
+highest-temperature-in-london-on-january-1-2027,EGLC,2027-01-01T16:15:34.730916+00:00,2027-01-02T00:00:00+00:00,HIGH,5,2.7,3.7,4.0,4.1,,
+lowest-temperature-in-london-on-january-1-2027,EGLC,2027-01-01T16:15:34.730916+00:00,2027-01-02T00:00:00+00:00,LOW,3,1.2,2.3,2.3,2.2,,
