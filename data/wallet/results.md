@@ -34,7 +34,7 @@ Wallet study · paper only
 
 7 open · 8 skipped · 16 settled · 56.2% profitable · net $-9.02 · ROI -5.5% · ex best $-25.73 · worst $-10.41
 
-After Telegram · 6/9 still fillable · 4 settled · net $-7.61
+After Telegram · 7/10 still fillable · 4 settled · net $-7.61
 
 Fresh concentration — 0 open · 1 skipped · 0 settled
 
