@@ -178,3 +178,5 @@ highest-temperature-in-seattle-on-december-31-2026,KSEA,2027-01-01T00:00:38.8305
 highest-temperature-in-los-angeles-on-december-31-2026,KLAX,2027-01-01T00:00:38.830524+00:00,2027-01-01T00:00:00-08:00,HIGH,18.3,16.3,16.4,16.9,16.5,,
 highest-temperature-in-san-francisco-on-december-31-2026,KSFO,2027-01-01T00:00:38.830524+00:00,2027-01-01T00:00:00-08:00,HIGH,13.9,13.2,13.0,12.8,12.8,,
 lowest-temperature-in-los-angeles-on-december-31-2026,KLAX,2027-01-01T00:00:38.830524+00:00,2027-01-01T00:00:00-08:00,LOW,16.1,13.6,14.5,15.2,14.7,,
+highest-temperature-in-wellington-on-january-1-2027,NZWN,2027-01-01T03:00:39.598007+00:00,2027-01-02T00:00:00+13:00,HIGH,24,20.8,18.4,19.8,18.6,,
+lowest-temperature-in-wellington-on-january-1-2027,NZWN,2027-01-01T03:00:39.598007+00:00,2027-01-02T00:00:00+13:00,LOW,15,18.6,17.5,18.9,17.6,,
