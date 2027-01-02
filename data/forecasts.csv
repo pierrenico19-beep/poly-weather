@@ -277,3 +277,7 @@ highest-temperature-in-jeddah-on-january-2-2027,OEJN,2027-01-02T13:01:04.767896+
 lowest-temperature-in-ankara-on-january-2-2027,LTAC,2027-01-02T13:01:04.767896+00:00,2027-01-03T00:00:00+03:00,LOW,-1,2.3,3.4,3.7,0.5,,
 lowest-temperature-in-moscow-on-january-2-2027,UUWW,2027-01-02T13:01:04.767896+00:00,2027-01-03T00:00:00+03:00,LOW,-2,-2.7,-1.9,-3.9,-4.7,,
 lowest-temperature-in-jeddah-on-january-2-2027,OEJN,2027-01-02T13:01:04.767896+00:00,2027-01-03T00:00:00+03:00,LOW,24,24.2,25.2,26.3,26.2,,
+highest-temperature-in-tel-aviv-on-january-2-2027,LLBG,2027-01-02T14:01:04.862672+00:00,2027-01-03T00:00:00+02:00,HIGH,21,17.1,18.3,19.4,17.5,,
+highest-temperature-in-helsinki-on-january-2-2027,EFHK,2027-01-02T14:01:04.862672+00:00,2027-01-03T00:00:00+02:00,HIGH,4,1.7,2.2,1.7,1.7,,
+highest-temperature-in-cape-town-on-january-2-2027,FACT,2027-01-02T14:01:04.862672+00:00,2027-01-03T00:00:00+02:00,HIGH,30,28.2,27.4,27.5,25.0,,
+lowest-temperature-in-helsinki-on-january-2-2027,EFHK,2027-01-02T14:01:04.862672+00:00,2027-01-03T00:00:00+02:00,LOW,2,0.6,1.6,0.3,0.6,,
