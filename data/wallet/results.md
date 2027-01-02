@@ -6,11 +6,11 @@ Entries from 2026-12-29T22:56:29+00:00 until 2027-03-29T22:56:29+00:00 UTC. Last
 
 Before the correction · 1 open · 2 skipped · 6 settled · 50.0% profitable · net $-16.34 · ROI -26.7% · ex best $-23.67 · worst $-10.41
 
-Updated screen · 8 open · 25 skipped · 18 settled · 55.6% profitable · net $+1.57 · ROI +0.9% · ex best $-15.13 · worst $-10.33
+Updated screen · 7 open · 25 skipped · 19 settled · 52.6% profitable · net $-8.72 · ROI -4.5% · ex best $-25.43 · worst $-10.33
 
 Telegram-eligible · 6 open · 20 skipped · 0 settled
 
-Paper only · 2 open · 5 skipped · 18 settled · 55.6% profitable · net $+1.57 · ROI +0.9% · ex best $-15.13 · worst $-10.33
+Paper only · 1 open · 5 skipped · 19 settled · 52.6% profitable · net $-8.72 · ROI -4.5% · ex best $-25.43 · worst $-10.33
 
 ## Updated screen by category
 
@@ -22,7 +22,7 @@ Corporate · 0 open · 0 skipped · 0 settled
 
 Awards · 0 open · 0 skipped · 0 settled
 
-Sports · 2 open · 3 skipped · 18 settled · 55.6% profitable · net $+1.57 · ROI +0.9% · ex best $-15.13 · worst $-10.33
+Sports · 1 open · 3 skipped · 19 settled · 52.6% profitable · net $-8.72 · ROI -4.5% · ex best $-25.43 · worst $-10.33
 
 Esports · 0 open · 0 skipped · 0 settled
 
@@ -32,7 +32,7 @@ Crypto · 0 open · 19 skipped · 0 settled
 
 Wallet study · paper only
 
-9 open · 27 skipped · 24 settled · 54.2% profitable · net $-14.77 · ROI -6.0% · ex best $-31.48 · worst $-10.41
+8 open · 27 skipped · 25 settled · 52.0% profitable · net $-25.07 · ROI -9.8% · ex best $-41.77 · worst $-10.41
 
 After Telegram · 10/13 still fillable · 4 settled · net $-7.61
 
@@ -40,7 +40,7 @@ Fresh concentration — 0 open · 2 skipped · 0 settled
 
 Fresh cluster — 0 open · 0 skipped · 0 settled
 
-Established — 9 open · 25 skipped · 24 settled · 54.2% profitable · net $-14.77 · ROI -6.0% · ex best $-31.48 · worst $-10.41
+Established — 8 open · 25 skipped · 25 settled · 52.0% profitable · net $-25.07 · ROI -9.8% · ex best $-41.77 · worst $-10.41
 
 Established consensus — 0 open · 0 skipped · 0 settled
 
