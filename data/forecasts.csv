@@ -269,3 +269,4 @@ lowest-temperature-in-shanghai-on-january-2-2027,ZSPD,2027-01-02T08:00:46.194952
 lowest-temperature-in-beijing-on-january-2-2027,ZBAA,2027-01-02T08:00:46.194952+00:00,2027-01-03T00:00:00+08:00,LOW,-6,-5.5,-2.6,-6.7,-1.2,,
 lowest-temperature-in-chengdu-on-january-2-2027,ZUUU,2027-01-02T08:00:46.194952+00:00,2027-01-03T00:00:00+08:00,LOW,2,3.0,6.2,5.3,5.5,,
 lowest-temperature-in-shenzhen-on-january-2-2027,ZGSZ,2027-01-02T08:00:46.194952+00:00,2027-01-03T00:00:00+08:00,LOW,14,11.2,14.7,12.5,15.6,,
+highest-temperature-in-lucknow-on-january-2-2027,VILK,2027-01-02T10:30:35.821086+00:00,2027-01-03T00:00:00+05:30,HIGH,23,19.6,22.2,20.9,21.3,,
