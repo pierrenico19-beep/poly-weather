@@ -4,9 +4,9 @@ Entries from 2026-12-29T22:56:29+00:00 until 2027-03-29T22:56:29+00:00 UTC. Last
 
 ## V3 sampling
 
-Scans 24 · 0 truncated · 0 hit the account cap · 0 stopped early
+Scans 25 · 0 truncated · 0 hit the account cap · 0 stopped early
 
-1499 of 1499 eligible account checks attempted on complete samples · 0 failed · 509 expired groups filtered · 1015 previously decided groups filtered. Windows overlap. Counts include repeat observations.
+1558 of 1558 eligible account checks attempted on complete samples · 0 failed · 530 expired groups filtered · 1060 previously decided groups filtered. Windows overlap. Counts include repeat observations.
 
 ## Open political exposure
 
@@ -29,7 +29,7 @@ Alert screen · 1 open · 1 skipped · 0 settled
 
 Paper comparisons · 0 open · 1 skipped · 0 settled
 
-After Telegram · 0/0 still fillable · 0 settled · net $+0.00
+After Telegram · 1/1 still fillable · 0 settled · net $+0.00
 
 Geopolitics · 0 open · 1 skipped · 0 settled
 
@@ -69,7 +69,7 @@ Wallet study · paper only
 
 10 open · 33 skipped · 30 settled · 50.0% profitable · net $-45.72 · ROI -14.9% · ex best $-62.42 · worst $-10.41
 
-After Telegram · 10/15 still fillable · 4 settled · net $-7.61
+After Telegram · 11/16 still fillable · 4 settled · net $-7.61
 
 Fresh concentration — 0 open · 2 skipped · 0 settled
 
