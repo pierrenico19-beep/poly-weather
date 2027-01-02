@@ -14,7 +14,7 @@ All dates are included in the high and low counts. Only the market's own local d
 | Ankara | LTAC | Europe/Istanbul | 33 | 33 | 66/66 | Outside window |
 | Atlanta | KATL | America/New_York | 33 | 0 | 33/33 | Outside window |
 | Austin | KAUS | America/Chicago | 33 | 33 | 66/66 | Outside window |
-| Beijing | ZBAA | Asia/Shanghai | 33 | 33 | 66/66 | In window |
+| Beijing | ZBAA | Asia/Shanghai | 33 | 33 | 66/66 | In window · 1 books unavailable or stale |
 | Buenos Aires | SAEZ | America/Argentina/Buenos_Aires | 22 | 0 | 22/22 | Outside window |
 | Busan | RKPK | Asia/Seoul | 33 | 0 | 33/33 | In window |
 | Cape Town | FACT | Africa/Johannesburg | 33 | 0 | 33/33 | Outside window |
