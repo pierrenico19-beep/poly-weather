@@ -6,11 +6,11 @@ Entries from 2026-12-29T22:56:29+00:00 until 2027-03-29T22:56:29+00:00 UTC. Last
 
 Before the correction · 1 open · 2 skipped · 6 settled · 50.0% profitable · net $-16.34 · ROI -26.7% · ex best $-23.67 · worst $-10.41
 
-Updated screen · 8 open · 24 skipped · 16 settled · 56.2% profitable · net $+0.34 · ROI +0.2% · ex best $-16.37 · worst $-10.33
+Updated screen · 7 open · 24 skipped · 17 settled · 52.9% profitable · net $-9.89 · ROI -5.7% · ex best $-26.60 · worst $-10.33
 
 Telegram-eligible · 6 open · 20 skipped · 0 settled
 
-Paper only · 2 open · 4 skipped · 16 settled · 56.2% profitable · net $+0.34 · ROI +0.2% · ex best $-16.37 · worst $-10.33
+Paper only · 1 open · 4 skipped · 17 settled · 52.9% profitable · net $-9.89 · ROI -5.7% · ex best $-26.60 · worst $-10.33
 
 ## Updated screen by category
 
@@ -22,7 +22,7 @@ Corporate · 0 open · 0 skipped · 0 settled
 
 Awards · 0 open · 0 skipped · 0 settled
 
-Sports · 2 open · 3 skipped · 16 settled · 56.2% profitable · net $+0.34 · ROI +0.2% · ex best $-16.37 · worst $-10.33
+Sports · 1 open · 3 skipped · 17 settled · 52.9% profitable · net $-9.89 · ROI -5.7% · ex best $-26.60 · worst $-10.33
 
 Esports · 0 open · 0 skipped · 0 settled
 
@@ -32,7 +32,7 @@ Crypto · 0 open · 19 skipped · 0 settled
 
 Wallet study · paper only
 
-9 open · 26 skipped · 22 settled · 54.5% profitable · net $-16.00 · ROI -7.1% · ex best $-32.71 · worst $-10.41
+8 open · 26 skipped · 23 settled · 52.2% profitable · net $-26.23 · ROI -11.2% · ex best $-42.94 · worst $-10.41
 
 After Telegram · 10/13 still fillable · 4 settled · net $-7.61
 
@@ -40,7 +40,7 @@ Fresh concentration — 0 open · 1 skipped · 0 settled
 
 Fresh cluster — 0 open · 0 skipped · 0 settled
 
-Established — 9 open · 25 skipped · 22 settled · 54.5% profitable · net $-16.00 · ROI -7.1% · ex best $-32.71 · worst $-10.41
+Established — 8 open · 25 skipped · 23 settled · 52.2% profitable · net $-26.23 · ROI -11.2% · ex best $-42.94 · worst $-10.41
 
 Established consensus — 0 open · 0 skipped · 0 settled
 
