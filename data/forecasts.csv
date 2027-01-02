@@ -248,11 +248,11 @@ highest-temperature-in-san-francisco-on-january-1-2027,KSFO,2027-01-02T00:00:31.
 lowest-temperature-in-los-angeles-on-january-1-2027,KLAX,2027-01-02T00:00:31.371166+00:00,2027-01-02T00:00:00-08:00,LOW,14.4,11.0,11.4,12.0,12.0,52°F to 53°F,2027-01-02T13:00:22.139222+00:00
 highest-temperature-in-wellington-on-january-2-2027,NZWN,2027-01-02T03:00:47.265368+00:00,2027-01-03T00:00:00+13:00,HIGH,21,18.0,18.0,18.6,18.3,21°C,2027-01-02T12:00:22.739833+00:00
 lowest-temperature-in-wellington-on-january-2-2027,NZWN,2027-01-02T03:00:47.265368+00:00,2027-01-03T00:00:00+13:00,LOW,19,14.1,12.9,14.6,14.5,13°C,2027-01-02T12:00:22.739833+00:00
-highest-temperature-in-seoul-on-january-2-2027,RKSI,2027-01-02T07:00:25.076437+00:00,2027-01-03T00:00:00+09:00,HIGH,-3,-4.5,-2.1,-4.4,-3.5,,
-highest-temperature-in-tokyo-on-january-2-2027,RJTT,2027-01-02T07:00:25.076437+00:00,2027-01-03T00:00:00+09:00,HIGH,10,6.5,9.3,9.0,9.1,,
-highest-temperature-in-busan-on-january-2-2027,RKPK,2027-01-02T07:00:25.076437+00:00,2027-01-03T00:00:00+09:00,HIGH,4,1.6,2.6,2.8,4.3,,
-lowest-temperature-in-seoul-on-january-2-2027,RKSI,2027-01-02T07:00:25.076437+00:00,2027-01-03T00:00:00+09:00,LOW,-8,-7.2,-3.5,-7.9,-6.4,,
-lowest-temperature-in-tokyo-on-january-2-2027,RJTT,2027-01-02T07:00:25.076437+00:00,2027-01-03T00:00:00+09:00,LOW,1,0.8,6.0,4.6,6.9,,
+highest-temperature-in-seoul-on-january-2-2027,RKSI,2027-01-02T07:00:25.076437+00:00,2027-01-03T00:00:00+09:00,HIGH,-3,-4.5,-2.1,-4.4,-3.5,-3°C,2027-01-02T16:00:20.802979+00:00
+highest-temperature-in-tokyo-on-january-2-2027,RJTT,2027-01-02T07:00:25.076437+00:00,2027-01-03T00:00:00+09:00,HIGH,10,6.5,9.3,9.0,9.1,10°C,2027-01-02T16:00:20.802979+00:00
+highest-temperature-in-busan-on-january-2-2027,RKPK,2027-01-02T07:00:25.076437+00:00,2027-01-03T00:00:00+09:00,HIGH,4,1.6,2.6,2.8,4.3,5°C,2027-01-02T16:00:20.802979+00:00
+lowest-temperature-in-seoul-on-january-2-2027,RKSI,2027-01-02T07:00:25.076437+00:00,2027-01-03T00:00:00+09:00,LOW,-8,-7.2,-3.5,-7.9,-6.4,-8°C,2027-01-02T16:00:20.802979+00:00
+lowest-temperature-in-tokyo-on-january-2-2027,RJTT,2027-01-02T07:00:25.076437+00:00,2027-01-03T00:00:00+09:00,LOW,1,0.8,6.0,4.6,6.9,1°C,2027-01-02T16:00:20.802979+00:00
 highest-temperature-in-shanghai-on-january-2-2027,ZSPD,2027-01-02T08:00:46.194952+00:00,2027-01-03T00:00:00+08:00,HIGH,7,5.2,6.0,4.6,5.2,,
 highest-temperature-in-singapore-on-january-2-2027,WSSS,2027-01-02T08:00:46.194952+00:00,2027-01-03T00:00:00+08:00,HIGH,31,28.4,30.4,30.5,29.5,,
 highest-temperature-in-taipei-on-january-2-2027,RCSS,2027-01-02T08:00:46.194952+00:00,2027-01-03T00:00:00+08:00,HIGH,14,13.3,12.8,12.9,14.5,,
@@ -292,3 +292,5 @@ lowest-temperature-in-munich-on-january-2-2027,EDDM,2027-01-02T15:00:42.768079+0
 lowest-temperature-in-milan-on-january-2-2027,LIMC,2027-01-02T15:00:42.768079+00:00,2027-01-03T00:00:00+01:00,LOW,-1,3.0,3.8,3.6,3.2,,
 lowest-temperature-in-warsaw-on-january-2-2027,EPWA,2027-01-02T15:00:42.768079+00:00,2027-01-03T00:00:00+01:00,LOW,1,3.0,3.2,2.4,1.2,,
 lowest-temperature-in-amsterdam-on-january-2-2027,EHAM,2027-01-02T15:00:42.768079+00:00,2027-01-03T00:00:00+01:00,LOW,1,2.9,5.6,3.5,2.8,,
+highest-temperature-in-london-on-january-2-2027,EGLC,2027-01-02T16:00:30.017242+00:00,2027-01-03T00:00:00+00:00,HIGH,6,2.1,3.8,4.6,4.2,,
+lowest-temperature-in-london-on-january-2-2027,EGLC,2027-01-02T16:00:30.017242+00:00,2027-01-03T00:00:00+00:00,LOW,1,-0.9,1.7,1.2,0.1,,
