@@ -4,9 +4,9 @@ Entries from 2026-12-29T22:56:29+00:00 until 2027-03-29T22:56:29+00:00 UTC. Last
 
 ## V3 sampling
 
-Scans 9 · 0 truncated · 0 hit the account cap · 0 stopped early
+Scans 10 · 0 truncated · 0 hit the account cap · 0 stopped early
 
-608 of 608 eligible account checks attempted on complete samples · 0 failed · 237 expired groups filtered · 468 previously decided groups filtered. Windows overlap. Counts include repeat observations.
+664 of 664 eligible account checks attempted on complete samples · 0 failed · 258 expired groups filtered · 514 previously decided groups filtered. Windows overlap. Counts include repeat observations.
 
 ## Open political exposure
 
@@ -23,13 +23,15 @@ Maximum two openings per recognized topic at a time under v3. Older positions co
 
 ### V3 · wider coverage and topic limits
 
-0 open · 1 skipped · 0 settled
+0 open · 2 skipped · 0 settled
 
-Alert screen · 0 open · 0 skipped · 0 settled
+Alert screen · 0 open · 1 skipped · 0 settled
 
 Paper comparisons · 0 open · 1 skipped · 0 settled
 
 After Telegram · 0/0 still fillable · 0 settled · net $+0.00
+
+Geopolitics · 0 open · 1 skipped · 0 settled
 
 Sports · 0 open · 1 skipped · 0 settled
 
@@ -63,7 +65,7 @@ Sports · 0 open · 5 skipped · 24 settled · 50.0% profitable · net $-29.37 �
 
 Wallet study · paper only
 
-9 open · 32 skipped · 30 settled · 50.0% profitable · net $-45.72 · ROI -14.9% · ex best $-62.42 · worst $-10.41
+9 open · 33 skipped · 30 settled · 50.0% profitable · net $-45.72 · ROI -14.9% · ex best $-62.42 · worst $-10.41
 
 After Telegram · 10/15 still fillable · 4 settled · net $-7.61
 
@@ -71,7 +73,7 @@ Fresh concentration — 0 open · 2 skipped · 0 settled
 
 Fresh cluster — 0 open · 0 skipped · 0 settled
 
-Established — 9 open · 30 skipped · 30 settled · 50.0% profitable · net $-45.72 · ROI -14.9% · ex best $-62.42 · worst $-10.41
+Established — 9 open · 31 skipped · 30 settled · 50.0% profitable · net $-45.72 · ROI -14.9% · ex best $-62.42 · worst $-10.41
 
 Established consensus — 0 open · 0 skipped · 0 settled
 
