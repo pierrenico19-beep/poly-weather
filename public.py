@@ -12,7 +12,7 @@ DATA = "https://data-api.polymarket.com/v2"
 CLOB = "https://clob.polymarket.com"
 
 
-def get(url, *, body=None, retry_rate_limit=True, **params):
+def get(url, *, body=None, retry_rate_limit=True, before_read=None, **params):
     if params:
         url += "?" + urllib.parse.urlencode(params, doseq=True)
     if body is not None and url != CLOB + "/books":
@@ -28,6 +28,8 @@ def get(url, *, body=None, retry_rate_limit=True, **params):
         },
     )
     for attempt in range(3):
+        if before_read is not None:
+            before_read()
         try:
             with urllib.request.urlopen(req, timeout=18) as r:
                 data = r.read()

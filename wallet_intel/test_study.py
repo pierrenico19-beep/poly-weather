@@ -453,3 +453,99 @@ class Routing(unittest.TestCase):
         ):
             signals.discover()
             self.assertEqual(classify.call_args.args[0], "y")
+
+
+class WiderScreen(unittest.TestCase):
+    def test_more_than_one_hundred_and_expired_round(self):
+        trades = [
+            dict(FILL, proxy_wallet=str(i), transaction_hash=str(i)) for i in range(126)
+        ]
+        trades.append(dict(FILL, proxy_wallet="expired", event_slug=f"btc-updown-5m-{T-300}"))
+        with (
+            patch.object(signals, "recent", return_value=(trades, False)),
+            patch.object(signals, "time", return_value=T),
+            patch.object(categories, "lookup", return_value={"event": "Politics"}),
+            patch.object(signals, "classify", return_value=("other", [])) as classify,
+        ):
+            _, counts = signals.discover()
+        self.assertEqual(counts["screened"], 126)
+        self.assertEqual(counts["expired_groups"], 1)
+        self.assertEqual(classify.call_count, 126)
+        self.assertFalse(signals.expired_round(f"btc-updown-15m-{T-300}", T))
+
+    def test_frozen_events_do_not_use_slots(self):
+        with (patch.object(signals, "recent", return_value=([FILL], False)),
+              patch.object(signals, "time", return_value=T),
+              patch.object(signals, "classify") as classify):
+            ideas, counts = signals.discover({"event"})
+        self.assertEqual(ideas, [])
+        self.assertEqual(counts["recorded_groups"], 1)
+        classify.assert_not_called()
+
+    def test_pages_and_incomplete_window(self):
+        pages = [
+            {"data": [dict(FILL, transaction_hash=str(i))],
+             "pagination": {"has_more": i < 7, "next_cursor": str(i)}}
+            for i in range(8)
+        ]
+        with patch.object(signals, "get", side_effect=pages):
+            trades, truncated = signals.recent(T)
+        self.assertFalse(truncated)
+        self.assertEqual(len(trades), 8)
+        with (
+            patch.object(signals, "recent", return_value=(trades, True)),
+            patch.object(signals, "classify") as classify,
+        ):
+            ideas, counts = signals.discover()
+            classify.assert_not_called()
+        self.assertEqual(ideas, [])
+        self.assertEqual(counts["window_truncated"], 1)
+
+    def test_budget_stop_and_rate_limit(self):
+        from urllib.error import HTTPError
+        from wallet_intel import reads
+        with reads.budget(0):
+            with self.assertRaises(TimeoutError):
+                reads.get("https://example.invalid")
+        with reads.budget(10), patch("urllib.request.urlopen",
+                                     side_effect=HTTPError("url", 429, "", {}, None)) as req:
+            with self.assertRaises(HTTPError):
+                reads.get("https://example.invalid")
+            with self.assertRaises(TimeoutError):
+                reads.get("https://example.invalid")
+            req.assert_called_once()
+        self.assertFalse(reads.exhausted())
+
+    def test_topic_limit_counts_prior_positions_then_releases(self):
+        from wallet_intel import exposure
+        old = [dict(IDEA, rules="v2", status="open", event=slug, shares="10", ask=".8", fee="0")
+               for slug in ("will-the-iranian-regime-fall", "israel-x-iran-ceasefire")]
+        proposal = paper.evaluate(dict(IDEA, event="next-us-iran-meeting"), M, BOOK, NOW, True)
+        blocked = proposal.copy()
+        exposure.apply(blocked, old)
+        self.assertEqual(blocked["status"], "pass_exposure")
+        self.assertEqual(blocked["blocked_by"], "Iran")
+        self.assertEqual((blocked["notice"], blocked["shares"], blocked["fee"]), ("", "", ""))
+        self.assertIn("Iran · 2 open", exposure.report(old + [blocked]))
+        old[0]["status"] = "settled"
+        exposure.apply(proposal, old)
+        self.assertEqual((proposal["status"], proposal["notice"]), ("open", "queued"))
+        self.assertEqual(exposure.topics(dict(proposal, event="will-trump-be-impeached")), ["Trump removal"])
+        self.assertEqual(exposure.topics(dict(proposal, category="Sports")), [])
+
+    def test_same_pass_cap_and_results_by_version(self):
+        rows = []
+        ideas = [dict(IDEA, event=f"iran-{i}", condition=str(i), token=str(i),
+                      source_time=int(datetime.now(UTC).timestamp()) - 40) for i in range(3)]
+        meta = {str(i): dict(M, conditionId=str(i), clobTokenIds=json.dumps(["8", str(i)]))
+                for i in range(3)}
+        quotes = {str(i): dict(BOOK, market=str(i), asset_id=str(i),
+                               timestamp=int(datetime.now(UTC).timestamp()) * 1000)
+                  for i in range(3)}
+        with (patch.object(paper.time, "sleep"), patch.object(paper, "metadata", return_value=meta),
+              patch.object(paper, "books", return_value=quotes)):
+            paper.enter(rows, ideas, True, datetime.now(UTC) + timedelta(days=1))
+        self.assertEqual([r["status"] for r in rows], ["open", "open", "pass_exposure"])
+        self.assertEqual(sum(r["notice"] == "queued" for r in rows), 2)
+        self.assertIn("2 open · 1 skipped", run.comparison(rows))
+        self.assertIn("V2 · corrected history", run.comparison(rows))

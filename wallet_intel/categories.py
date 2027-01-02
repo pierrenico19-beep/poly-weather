@@ -3,7 +3,8 @@
 import re
 from concurrent.futures import ThreadPoolExecutor
 
-from public import GAMMA, get
+from public import GAMMA
+from wallet_intel.reads import get
 
 FOCUS = ("Geopolitics", "Politics", "Corporate", "Awards")
 SPORTS = ("Sports", "Esports")
@@ -181,7 +182,7 @@ def lookup(slugs):
 def notify(row):
     """Default to silence on unverified history, missing classification or conflicting metadata."""
     return (
-        row.get("rules") == "v2"
+        row.get("rules") in ("v2", "v3")
         and row.get("category") in ALERTABLE
         and row["signal"] in ("Established", "Established consensus")
         and not sport_kind(row["event"], row.get("question", ""))

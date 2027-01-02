@@ -152,6 +152,9 @@ def report(rows, samples, start):
             sub = [r for r in group if band(float(r["price"])) == label]
             if sub or (not key and label != BANDS[-1]):
                 lines.append(f"| {name.split()[0]} · {label} | {stats(sub)} |")
+    for version, title in [("3", "V3 · two-report rule"), ("prior", "Earlier rules")]:
+        subset = [r for r in trial if (r.get("version") == "3") == (version == "3")]
+        lines.append(f"| {title} | {stats(subset)} |")
     grades = [r for r in forecasts if r["winner"]]
     lines.extend(
         [
@@ -294,3 +297,21 @@ def coverage(
             f"| {name} | {', '.join(sorted(stations[city]))} | {zones.get(city, 'Unverified')} | {c['highest']} | {c['lowest']} | {c['books']}/{c['total']} | {status} |"
         )
     return summary, "\n".join(lines) + "\n"
+
+
+def save_decisions(path, decisions, today):
+    """One final decision per market per successful scan, partitioned by UTC day."""
+    folder = path / "weather-decisions"
+    folder.mkdir(parents=True, exist_ok=True)
+    file = folder / f"{today}.csv"
+    fields = ("at", "market", "decision", "weather", "observed_c", "guarded_c",
+              "spread_c", "confirmations", "ask", "depth", "second_ask", "second_depth")
+    with file.open("a", newline="", encoding="utf8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=fields, lineterminator="\n")
+        if not stream.tell():
+            writer.writeheader()
+        for row in decisions:
+            writer.writerow({
+                k: "'" + v if isinstance(v, str) and v.startswith(("=", "+", "-", "@")) else v
+                for k, v in row.items()
+            })

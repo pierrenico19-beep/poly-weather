@@ -8,7 +8,7 @@ import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from wallet_intel import categories, paper, signals
+from wallet_intel import categories, exposure, paper, signals
 
 
 def stats(rows):
@@ -26,12 +26,15 @@ def stats(rows):
     )
 
 
-def recap(rows, state):
+def follow_stats(rows):
     attempts = [r for r in rows if r.get("later_status")]
     later = [float(r["later_pnl"]) for r in attempts if r.get("later_pnl", "") != ""]
-    follow = f"After Telegram · {sum(r['later_status'] == 'filled' for r in attempts)}/{len(attempts)} still fillable · {len(later)} settled · net ${sum(later):+.2f}"
+    return f"After Telegram · {sum(r['later_status'] == 'filled' for r in attempts)}/{len(attempts)} still fillable · {len(later)} settled · net ${sum(later):+.2f}"
+
+
+def recap(rows, state):
     return "\n".join(
-        ["Wallet study · paper only", stats(rows), follow]
+        ["Wallet study · paper only", stats(rows), follow_stats(rows)]
         + [
             label + " — " + stats([r for r in rows if r["signal"] == label])
             for label in paper.LABELS
@@ -56,29 +59,44 @@ def backfill(rows):
 
 
 def comparison(rows):
-    current = [r for r in rows if r.get("rules") == "v2"]
-    return "\n\n".join(
-        [
-            "## Results by screen",
-            "Before the correction · "
-            + stats([r for r in rows if r.get("rules") == "legacy"]),
-            "Updated screen · " + stats(current),
-            "Telegram-eligible · "
-            + stats([r for r in current if categories.notify(r)]),
-            "Paper only · " + stats([r for r in current if not categories.notify(r)]),
-            "## Updated screen by category",
-            *[
-                c + " · " + stats([r for r in current if r["category"] == c])
-                for c in dict.fromkeys(
-                    (
-                        *categories.FOCUS,
-                        *categories.SPORTS,
-                        *sorted({r["category"] for r in current}),
-                    )
-                )
-            ],
-        ]
+    lines = ["## Results by screen"]
+    for version, label in [("v3", "V3 · wider coverage and topic limits"),
+                           ("v2", "V2 · corrected history"), ("legacy", "Original screen")]:
+        group = [r for r in rows if r.get("rules") == version]
+        lines.extend(["### " + label, stats(group)])
+        if version == "legacy":
+            continue
+        alerts = [r for r in group if categories.notify(r)]
+        lines.append("Alert screen · " + stats(alerts))
+        lines.append("Paper comparisons · " + stats([r for r in group if not categories.notify(r)]))
+        lines.append(follow_stats(alerts))
+        lines.extend(c + " · " + stats([r for r in group if r["category"] == c])
+                     for c in sorted({r["category"] for r in group}))
+    return "\n\n".join(lines)
+
+
+def coverage_report(state):
+    counts = state.get("v3_coverage", {})
+    if not counts:
+        return ""
+    return (
+        "## V3 sampling\n\n"
+        f"Scans {counts['scans']} · {counts['window_truncated']} truncated · "
+        f"{counts['capped']} hit the account cap · {counts['budget_exhausted']} stopped early\n\n"
+        f"{counts['screened']} of {counts['eligible_wallets']} eligible account checks attempted "
+        f"on complete samples · {counts['failed']} failed · {counts['expired_groups']} expired groups filtered · "
+        f"{counts['recorded_groups']} previously decided groups filtered. "
+        "Windows overlap. Counts include repeat observations.\n\n"
     )
+
+
+def track_coverage(state, coverage):
+    counts = state.setdefault("v3_coverage", {})
+    counts["scans"] = counts.get("scans", 0) + 1
+    counts["capped"] = counts.get("capped", 0) + int(coverage.get("over_cap", 0) > 0)
+    for key in ("window_truncated", "budget_exhausted", "screened",
+                "eligible_wallets", "failed", "expired_groups", "recorded_groups"):
+        counts[key] = counts.get(key, 0) + coverage.get(key, 0)
 
 
 def save(path, rows, state):
@@ -88,6 +106,8 @@ def save(path, rows, state):
     (path / "results.md").write_text(
         "# Public trade study\n\n"
         f"Entries from {state['start']} until {state['stop']} UTC. Last active scan day {state['day']}.\n\n"
+        + coverage_report(state)
+        + exposure.report(rows) + "\n\n"
         + comparison(rows)
         + "\n\n## All versions combined\n\n"
         + recap(rows, state).replace("\n", "\n\n")
@@ -120,8 +140,9 @@ def deliver(path, rows, state):
         report = [r for r in rows if categories.notify(r)]
         telegram(
             state["pending"]
-            + "\nUpdated screen · alert-eligible only\n"
-            + recap(report, state),
+            + "\nV3 alert screen\n"
+            + recap([r for r in report if r["rules"] == "v3"], state)
+            + "\nV2 alert screen · " + stats([r for r in report if r["rules"] == "v2"]),
             ("wallet-paper.csv", ledger(report).encode()),
         )
         state.pop("pending")
@@ -152,10 +173,11 @@ def run(path, mode):
     paper.follow_up(rows, now)
     paper.settle(rows, now)
     if now < stop:
-        ideas, coverage = signals.discover()
+        ideas, coverage = signals.discover({r["event"] for r in rows})
         print("Rolling 30-minute sample", coverage, flush=True)
         if coverage["screened"] and coverage.get("failed", 0) == coverage["screened"]:
             raise RuntimeError("All public profile checks failed")
+        track_coverage(state, coverage)
         if datetime.now(UTC) + timedelta(seconds=paper.DELAY) < stop:
             paper.enter(rows, ideas, mode == "queue", stop)
         if state.get("day") != now.date().isoformat():

@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 
 from markets import books, fee, quote
 from public import GAMMA, get
-from wallet_intel import categories
+from wallet_intel import categories, exposure
 from wallet_intel.signals import ERRORS, MAX_AGE
 
 STAKE = 10
@@ -49,6 +49,8 @@ FIELDS = [
     "later_pnl",
     "category",
     "rules",
+    "topics",
+    "blocked_by",
 ]
 
 
@@ -201,11 +203,9 @@ def enter(rows, ideas, queued, stop):
     if now >= stop:
         return
     for s in chosen:
-        rows.append(
-            evaluate(
-                s, markets.get(s["condition"]), orderbooks.get(s["token"]), now, queued
-            )
-        )
+        row = evaluate(s, markets.get(s["condition"]), orderbooks.get(s["token"]), now, queued)
+        exposure.apply(row, rows)
+        rows.append(row)
 
 
 def follow_up(rows, now):
@@ -265,7 +265,9 @@ def follow_up(rows, now):
 
 
 def card(r):
+    topic = f"Topic · {r['topics']}\n" if r.get("topics") else ""
     return (
+        f"{topic}"
         f"🔎 PAPER · {r['category']} · {r['signal']}\n{r['question']}\n"
         f"{r['outcome']} · {r['wallets']} account(s) · ${float(r['source_usd']):,.0f} observed\n"
         f"Source {100 * float(r['source_price']):.2f}¢ → ask {100 * float(r['ask']):.2f}¢ · {r['lag_s']}s lag\n"

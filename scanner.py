@@ -1,6 +1,7 @@
 """Single-pass weather screener. Only Telegram delivery has an external side effect."""
 
 import argparse
+from collections import Counter
 import csv
 import io
 import json
@@ -83,34 +84,40 @@ class Config:
         )
 
 
-def candidate(event, m, book, loc, obs, cfg, now):
+def candidate(event, m, book, loc, obs, cfg, now, audit=None):
     code, local, midnight, high = loc
-    if now >= midnight or (now - obs.asof).total_seconds() > 5400:
+    detail = audit if audit is not None else {}
+
+    def reject(reason):
+        detail["decision"] = reason
         return None
+
+    if now >= midnight or not 0 <= (now - obs.asof).total_seconds() <= 5400:
+        return reject("expired_day_or_observation")
     if obs.cached_at is not None and not 0 <= now.timestamp() - obs.cached_at <= weather.MAX_CACHE_AGE:
-        return None
-    quote = markets.quote(book, m["conditionId"], now)
-    if quote is None:
-        return None
-    price, depth = quote
-    if (
-        not cfg.floor <= price < cfg.ceiling
-        or depth < cfg.shares
-        or cfg.shares < float(book["min_order_size"])
-    ):
-        return None
-    if m.get("resolutionSource") and m["resolutionSource"] != event.get(
-        "resolutionSource"
-    ):
+        return reject("expired_forecast")
+    if m.get("resolutionSource") and m["resolutionSource"] != event.get("resolutionSource"):
         raise ValueError("different source")
     if m.get("description") != event["description"]:
         raise ValueError("different rules")
     margin = cfg.buffer + (0.5 if code == "HKO" else 0)
     lock = weather.locked(
-        m["groupItemTitle"], high, obs, margin, cfg.spread, provisional=code == "HKO"
+        m["groupItemTitle"], high, obs, margin, cfg.spread,
+        provisional=code == "HKO", audit=detail,
     )
+    if book is None:
+        return reject("missing_book")
+    quote = markets.quote(book, m["conditionId"], now)
+    if quote is None:
+        return reject("no_valid_ask")
+    price, depth = quote
+    detail.update(ask=price, depth=round(depth, 6))
     if lock is None:
-        return None
+        return reject(detail["weather"])
+    if not cfg.floor <= price < cfg.ceiling:
+        return reject("price")
+    if depth < cfg.shares or cfg.shares < float(book["min_order_size"]):
+        return reject("depth_or_minimum")
     city = event["title"].split(" in ", 1)[1].rsplit(" on ", 1)[0]
     info = dict(
         condition_id=m["conditionId"],
@@ -131,7 +138,7 @@ def candidate(event, m, book, loc, obs, cfg, now):
         pnl="",
         settled="",
         sent="",
-        version="2",
+        version="3",
         cached_forecast_at=datetime.fromtimestamp(obs.cached_at, UTC).isoformat()
         if obs.cached_at is not None else "",
         **lock,
@@ -201,41 +208,58 @@ def scan(rows, cfg, samples=None, report=None, cache=None):
             if loc and loc[0] in observations:
                 performance.record(samples, event, loc, observations[loc[0]], now)
     pending = {}
+    decisions = []
+    invalid = (ValueError, KeyError, TypeError, IndexError, OverflowError)
+
+    def inspect(event, m, loc, book, stamp, detail):
+        try:
+            return candidate(event, m, book, loc, observations[loc[0]], cfg, stamp, detail)
+        except invalid as e:
+            detail["decision"] = str(e) if isinstance(e, ValueError) else "invalid_metadata"
+            log(m["slug"], detail["decision"])
+            return None
+
     for token, event, m in listings:
         loc = locations.get(event["id"])
-        if (
-            not loc
-            or loc[0] not in observations
-            or token not in books
-            or m["conditionId"] in seen
-        ):
-            continue
-        try:
-            row = candidate(event, m, books[token], loc, observations[loc[0]], cfg, now)
+        if not loc and event["id"] not in skips:
+            continue  # Not yet in the local trading window.
+        detail = dict(at=now.isoformat(timespec="seconds"), market=m["slug"])
+        decisions.append(detail)
+        if not loc:
+            detail["decision"] = skips[event["id"]]
+        elif m["conditionId"] in seen:
+            detail["decision"] = "already_recorded"
+        elif loc[0] not in observations:
+            detail["decision"] = "weather_unavailable"
+        else:
+            row = inspect(event, m, loc, books.get(token), now, detail)
             if row:
-                pending[token] = (row, event, m, loc)
-        except (ValueError, KeyError, TypeError, IndexError) as e:
-            log(m["slug"], str(e))
+                pending[token] = (row, event, m, loc, detail)
+
     if pending:
-        # Check a second live snapshot before recording the simulated fill.
         time.sleep(1)
         refreshed = markets.books(list(pending), log)
         confirmed = datetime.now(UTC)
-        for token, (initial, event, m, loc) in pending.items():
-            if m["conditionId"] in seen or token not in refreshed:
+        for token, (initial, event, m, loc, detail) in pending.items():
+            if m["conditionId"] in seen:
+                detail["decision"] = "already_recorded"
                 continue
-            try:
-                book = refreshed[token]
-                if float(book["timestamp"]) < float(books[token]["timestamp"]):
-                    continue
-                row = candidate(
-                    event, m, book, loc, observations[loc[0]], cfg, confirmed
-                )
-                if row and float(row["price"]) <= float(initial["price"]):
-                    seen.add(row["condition_id"])
-                    rows.append(row)
-            except (ValueError, KeyError, TypeError, IndexError) as e:
-                log(m["slug"], str(e))
+            second = {}
+            book = refreshed.get(token)
+            row = inspect(event, m, loc, book, confirmed, second)
+            detail.update(second_ask=second.get("ask", ""), second_depth=second.get("depth", ""))
+            if not row:
+                detail["decision"] = "recheck_" + second["decision"]
+            elif float(book["timestamp"]) < float(books[token]["timestamp"]):
+                detail["decision"] = "older_recheck"
+            elif float(row["price"]) > float(initial["price"]):
+                detail["decision"] = "price_worsened"
+            else:
+                detail["decision"] = "entered"
+                seen.add(row["condition_id"])
+                rows.append(row)
+    reasons = Counter(d["decision"] for d in decisions)
+    print("In-window decisions", dict(reasons))
     totals, details = performance.coverage(
         events,
         listings,
@@ -249,7 +273,10 @@ def scan(rows, cfg, samples=None, report=None, cache=None):
         now,
     )
     if report is not None:
-        report["coverage"] = details
+        report["decisions"] = decisions
+        report["coverage"] = details + "\n## Latest scan decisions\n\n" + "\n".join(
+            f"- {reason} · {n}" for reason, n in reasons.most_common()
+        ) + "\n\n[Decision history by UTC day](weather-decisions/)\n"
     print(totals)
     health = (
         f"{len(events)} events · {len(books)}/{len(listings)} books · "
@@ -277,7 +304,9 @@ def card(r):
     u = "°" + r["unit"]
     models = ""
     label = "A · OBSERVED CROSSING" if r["reason"] == "crossed" else "B · FORECAST ONLY"
-    if r.get("version") == "2":
+    if r.get("version") == "3" and r["reason"] == "crossed":
+        label = "A · CROSSING CONFIRMED BY 2+ REPORTS"
+    if r.get("version") in ("2", "3"):
         values = " · ".join(f"{k} {float(r[k.lower()]):.1f}" for k in weather.MODELS)
         models = f"{values}{u}\n"
         if r.get("cached_forecast_at"):
@@ -468,6 +497,7 @@ def main():
     if args.mode == "queue":
         reporting.queue_week(state, datetime.now(UTC))
     performance.save(args.data, rows, samples, start)
+    performance.save_decisions(args.data, report["decisions"], today)
     weather.write_cache(cache_path, cache)
     (args.data / "coverage.md").write_text(report["coverage"], encoding="utf8")
     save(args.data, rows, state)

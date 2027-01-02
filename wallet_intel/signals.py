@@ -1,18 +1,20 @@
 """Public data only. No user profiles or transaction IDs are written to disk."""
 
+import re
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from math import isfinite
 from time import time
 
-from public import DATA, get
-from wallet_intel import categories
+from public import DATA
+from wallet_intel.reads import get
+from wallet_intel import categories, reads
 
 WINDOW = 1800
 MAX_AGE = 600
-MAX_USERS = 100
-PAGE_LIMIT = 6
+MAX_USERS = 200
+PAGE_LIMIT = 12
 DAY = 86400
 ERRORS = (
     OSError,
@@ -276,7 +278,7 @@ def build(groups, now):
         yield {
             "signal": label,
             "category": latest.get("category", categories.UNKNOWN),
-            "rules": "v2",
+            "rules": "v3",
             "token": token,
             "condition": latest["condition_id"],
             "event": latest["event_slug"],
@@ -287,10 +289,26 @@ def build(groups, now):
         }
 
 
-def discover():
+def expired_round(slug, now):
+    match = re.fullmatch(r"[a-z0-9]+-updown-(5|15)m-(\d{10})", slug)
+    return bool(match and int(match[2]) + 60 * int(match[1]) <= now)
+
+
+def discover(seen=frozenset()):
+    with reads.budget(105):
+        return _discover(seen)
+
+
+def _discover(seen):
     now = int(time())
     trades, truncated = recent(now)
-    buys = list(pool_buys(trades))
+    # A truncated feed can hide an offsetting sale or the other side of a bet.
+    if truncated:
+        return [], dict(fills=len(trades), window_truncated=1, screened=0, signals=0)
+    pooled = list(pool_buys(trades))
+    live = [t for t in pooled if not expired_round(t["event_slug"], now)]
+    # First decisions are frozen, even skips. Avoid replaying profiles for those events.
+    buys = [t for t in live if t["event_slug"] not in seen]
     active = {t["token_id"] for t in buys if now - t["timestamp"] <= MAX_AGE}
     counts = Counter(t["token_id"] for t in buys if t["price"] < 0.30)
     by_user = defaultdict(list)
@@ -309,6 +327,7 @@ def discover():
     def rank(u):
         return (
             any(t["category"] in categories.FOCUS for t in by_user[u]),
+            any(t["category"] in categories.ALERTABLE for t in by_user[u]),
             max(t["timestamp"] for t in by_user[u]),
         )
 
@@ -317,7 +336,10 @@ def discover():
         fills=len(trades),
         window_truncated=int(truncated),
         eligible_wallets=len(by_user),
-        screened=len(users),
+        expired_groups=len(pooled) - len(live),
+        recorded_groups=len(live) - len(buys),
+        over_cap=len(by_user) - len(users),
+        screened=0,
         priority_wallets=sum(rank(u)[0] for u in users),
         unknown_events=sum(c == categories.UNKNOWN for c in labels.values()),
         feed_lag=now - max((t["timestamp"] for t in trades), default=0)
@@ -325,11 +347,20 @@ def discover():
         else -1,
     )
     groups = defaultdict(list)
-    with ThreadPoolExecutor(5) as pool:
-        for label, rows in pool.map(lambda u: classify(u, by_user[u], now), users):
+
+    def screen(u):
+        if reads.exhausted():
+            return "deferred", []
+        return classify(u, by_user[u], now)
+
+    with ThreadPoolExecutor(16) as pool:
+        for label, rows in pool.map(screen, users):
+            if label != "deferred":
+                out["screened"] += 1
             out[label] += 1
             for t in rows:
                 groups[label, t["token_id"]].append(t)
+    out["budget_exhausted"] = int(reads.exhausted())
     ideas = list(build(groups, int(time())))
     out["signals"] = len(ideas)
     return ideas, dict(out)

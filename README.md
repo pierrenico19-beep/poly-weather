@@ -10,7 +10,7 @@ A Python 3.11+ scanner for daily high and low temperature contracts. It reads pu
 
 [City coverage](data/coverage.md) · [90-day scorecard](data/trial.md) · [Position ledger](data/ledger.csv) · [Forecast snapshots](data/forecasts.csv) · [Workflow runs](https://github.com/pierrenico19-beep/poly-weather/actions)
 
-Version 2 tests any positive NO ask **strictly below 90¢**. There is no 70¢ floor. The original account had 18 wins across 19 late first buys in this wider range, assuming a hold to resolution. That small, manually selected group cannot validate this scanner. At 89¢ with a 1% fee coefficient a 10-share win earns about $1.09 while a loss costs $8.91. One loss erases more than eight wins. The fee-adjusted break-even rate is 89.10%. Price alone never triggers an alert.
+Versions 2 and 3 test any positive NO ask **strictly below 90¢**. There is no 70¢ floor. The original account had 18 wins across 19 late first buys in this wider range, assuming a hold to resolution. That small, manually selected group cannot validate this scanner. At 89¢ with a 1% fee coefficient a 10-share win earns about $1.09 while a loss costs $8.91. One loss erases more than eight wins. The fee-adjusted break-even rate is 89.10%. Price alone never triggers an alert.
 
 The first hosted v2 scan starts a 90-day entry window. [The report](data/trial.md) separates observed crossings from four-model forecasts and splits entries by price. It keeps grading open positions after the entry window ends. The scanner continues running until paused. A position is assigned to its first qualifying signal only, even if the other rule qualifies later. Draw conclusions cautiously because outcomes in the same city and day can be correlated.
 
@@ -77,10 +77,18 @@ Four model families are requested explicitly via Open-Meteo at the reporting sta
 
 **Two signal types.** The 2°C safety and spread thresholds are conservative starting choices, not measured guarantees.
 
-* **A · Observed crossing.** A recorded high already exceeds the bucket’s upper rounding edge by at least the buffer, or a recorded low is below its lower edge by at least the buffer. Further readings cannot undo the extreme. Source corrections still can. Hong Kong’s provisional data cannot trigger A.
+* **A · Observed crossing.** Version 3 requires two routine observations at distinct station times on the market date. Each must clear the upper edge by the full buffer for a high or fall below the lower edge by the full buffer for a low. The latest correction for one observation time counts once. This can delay or miss a valid crossing. Both reports can still be corrected. Hong Kong’s provisional data cannot trigger A.
 * **B · Forecast only.** For a high, the observed maximum, each model’s maximum so far and each adjusted remaining maximum must stay at least the buffer below the lower edge. For a low, the minima must all stay above the upper edge by the buffer. Raw remaining extremes must agree within MAX_SPREAD_C. The hourly window brackets local midnight. Forecasts share inputs and can all be wrong. Hong Kong has no current-reading adjustment because its feed reports daily extremes.
 
-For a 25°C high bucket the edges are 24.5°C and 25.5°C. A measured 27.5°C qualifies as crossed. To qualify from below, all tested maxima must be at most 22.5°C. Two-degree Fahrenheit bins and open-ended tails use the same edge rule. The card shows the relevant edge, the measured extreme, the remaining forecast extreme and the entry-time estimate of hours to resolution. Routine-report markets are estimated at local midnight through the next hour. Hong Kong shows a lower bound. The Gamma endDate can precede the end of the measurement day. Actual publication, challenges and settlement can take longer.
+For a 25°C high bucket the edges are 24.5°C and 25.5°C. Two routine readings of at least 27.5°C qualify as crossed. To qualify from below, all tested maxima must be at most 22.5°C. Two-degree Fahrenheit bins and open-ended tails use the same edge rule. The card shows the relevant edge, the measured extreme, the remaining forecast extreme and the entry-time estimate of hours to resolution. Routine-report markets are estimated at local midnight through the next hour. Hong Kong shows a lower bound. The Gamma endDate can precede the end of the measurement day. Actual publication, challenges and settlement can take longer.
+
+## V3 decision audit
+
+The [daily CSV files](data/weather-decisions/) record one decision per orderable bucket evaluated in each successful scan during the local window. They also include unsupported events rejected during location validation. The [coverage report](data/coverage.md) summarizes the latest pass. Earlier scans are not reconstructed. Outside-window events, malformed listings, unavailable catalogues and failed scans remain coverage or log diagnostics.
+
+Read `weather` separately from the final `decision`. A valid crossing or forecast can still lack a tradeable quote. `needs_second_report` means just one routine reading crossed the buffered edge. A 29°C report between 20°C and 18°C cannot alone eliminate a 21°C high. Forecast-only locks still require the observed extreme and all four models to clear the opposite side. Hong Kong remains forecast-only.
+
+Prices are dollars per share and depths are shares at the best valid ask. Missing or invalid quotes stay blank. `second_ask` and `second_depth` record the confirmation check on eligible entries. Repeated observations of the same market are not independent bets. Use `market` to group them. The trial report separates v3 from earlier entries, which continue to settle under their original terms.
 
 ## Measuring prediction accuracy
 

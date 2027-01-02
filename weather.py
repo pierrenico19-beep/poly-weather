@@ -277,7 +277,7 @@ def extremes(w, high):
     return {name: extreme(w.models[name].remaining) for name in MODELS}
 
 
-def locked(label, high, w, buffer_c, max_spread=2.0, provisional=False):
+def locked(label, high, w, buffer_c, max_spread=2.0, provisional=False, audit=None):
     lo, hi, u = bounds(label)
     scale = 1.8 if u == "F" else 1.0
     offset = 32 if u == "F" else 0.0
@@ -295,7 +295,22 @@ def locked(label, high, w, buffer_c, max_spread=2.0, provisional=False):
     low_c, high_c = (lo - offset) / scale, (hi - offset) / scale
     crossed = seen >= high_c + buffer_c if high else seen <= low_c - buffer_c
     forecast = bound <= low_c - buffer_c if high else bound >= high_c + buffer_c
-    if crossed and not provisional:
+    # observed() has already merged corrections by observation timestamp.
+    # Seeing one anomalous report in multiple scans is never confirmation.
+    confirmations = sum(
+        (t >= high_c + buffer_c if high else t <= low_c - buffer_c)
+        for t in w.observed
+    ) if not provisional else 0
+    if audit is not None:
+        audit.update(observed_c=seen, guarded_c=round(guarded, 3),
+                     spread_c=round(spread, 3), confirmations=confirmations)
+        audit["weather"] = (
+            "crossed" if confirmations >= 2 else
+            "needs_second_report" if confirmations else
+            "forecast" if forecast and spread <= max_spread else
+            "model_disagreement" if forecast else "reachable"
+        )
+    if crossed and confirmations >= 2:
         reason, edge = "crossed", hi if high else lo
     elif forecast and spread <= max_spread:
         reason, edge = "forecast", lo if high else hi

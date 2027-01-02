@@ -53,7 +53,7 @@ class Checks(unittest.TestCase):
             ],
         }
         self.obs = w.Weather(
-            [1, 5], self.now, {k: w.Projection([6, 4], [2, 1], 0.0) for k in w.MODELS}
+            [1, 1, 5, 5], self.now, {k: w.Projection([6, 4], [2, 1], 0.0) for k in w.MODELS}
         )
 
     def entry(self):
@@ -82,6 +82,62 @@ class Checks(unittest.TestCase):
         )
         self.assertIsNone(w.locked("3°C", False, self.obs, 2))
         self.assertIsNone(w.locked("37°F", True, self.obs, 2))
+
+    def test_tel_aviv_spike_and_recovery(self):
+        # Jan 2, LLBG. The isolated 29 C reading must not eliminate 21 C.
+        obs = w.Weather([21, 20, 20, 29, 18], self.now, self.obs.models)
+        audit = {}
+        for _ in range(2):
+            self.assertIsNone(w.locked("21°C", True, obs, 2, audit=audit))
+        self.assertEqual(audit["weather"], "needs_second_report")
+        obs.observed.append(23.5)
+        self.assertEqual(w.locked("21°C", True, obs, 2)["reason"], "crossed")
+        obs.observed[:] = [4, -8, 5]
+        self.assertIsNone(w.locked("32°F to 33°F", False, obs, 2))
+        obs.observed.append(-3)
+        self.assertEqual(w.locked("32°F to 33°F", False, obs, 2)["reason"], "crossed")
+
+    def test_corrections_specials_and_repeated_timestamps_do_not_confirm(self):
+        now = self.now.replace(hour=1)
+        def row(offset, temp, receipt):
+            return dict(obsTime=now.timestamp() + offset, receiptTime=receipt,
+                        rawOb=f"METAR LLBG {temp}/10", lat=0, lon=0)
+        rows = [row(-1800, 20, "1"), row(0, 29, "2"), row(0, 29, "3"),
+                dict(row(-900, 28, "4"), metarType="SPECI")]
+        self.assertEqual(w.observed(rows, now)[0], [20, 29])
+        rows.append(row(0, 19, "5"))
+        self.assertEqual(w.observed(rows, now)[0], [20, 19])
+
+    def test_audit_records_rejection_and_confirmation_quotes(self):
+        import csv
+        details = {}
+        worse = dict(self.book, asks=[{"price": 0.81, "size": 20}])
+        with (
+            patch("scanner.time.sleep"),
+            patch("scanner.datetime", wraps=datetime) as dt,
+            patch("markets.discover", return_value=[self.event]),
+            patch("markets.books", side_effect=[{"N": self.book}, {"N": worse}]),
+            patch("markets.settle"),
+            patch("weather.fetch", return_value={"KLGA": self.obs}),
+        ):
+            dt.now.return_value = self.now
+            s.scan([], s.Config(), report=details)
+        with tempfile.TemporaryDirectory() as d:
+            for _ in range(2):
+                performance.save_decisions(Path(d), details["decisions"], self.now.date())
+            with (Path(d) / "weather-decisions/2026-12-29.csv").open() as stream:
+                data = list(csv.DictReader(stream))
+            self.assertEqual(len(data), 2)
+            self.assertEqual(data[0]["decision"], "price_worsened")
+            self.assertEqual((data[0]["ask"], data[0]["second_ask"]), ("0.8", "0.81"))
+        audit = {}
+        loc = m.location(self.event, self.now, 16)
+        for price, size, why in [(0.92, 40, "price"), (0.82, 2, "depth_or_minimum")]:
+            book = dict(self.book, asks=[dict(price=price, size=size)])
+            self.assertIsNone(s.candidate(self.event, self.market, book, loc, self.obs,
+                                          s.Config(), self.now, audit))
+            self.assertEqual(audit["decision"], why)
+            self.assertEqual(audit["weather"], "forecast")
 
     def test_remaining_forecast(self):
         self.assertEqual(
