@@ -14,6 +14,8 @@ Each condition is counted once under its first eligible signal. Net returns incl
 | **A · Observed crossing** | 1 | 0 | — | — | $+0.00 | — | $0.00 |
 | A · Under 70¢ | 1 | 0 | — | — | $+0.00 | — | $0.00 |
 | **B · Four-model forecast** | 0 | 0 | — | — | $+0.00 | — | $0.00 |
+| V3 · two-report rule | 0 | 0 | — | — | $+0.00 | — | $0.00 |
+| Earlier rules | 1 | 0 | — | — | $+0.00 | — | $0.00 |
 
 ## Forecast checks
 

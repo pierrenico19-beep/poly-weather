@@ -10,14 +10,14 @@ All dates are included in the high and low counts. Only the market's own local d
 
 | City | Station | Local time zone | High buckets | Low buckets | Books / orderable | Status |
 |---|---|---|---:|---:|---:|---|
-| Amsterdam | EHAM | Europe/Amsterdam | 33 | 33 | 66/66 | In window |
-| Ankara | LTAC | Europe/Istanbul | 33 | 33 | 66/66 | In window |
+| Amsterdam | EHAM | Europe/Amsterdam | 33 | 33 | 66/66 | In window · 9 books unavailable or stale |
+| Ankara | LTAC | Europe/Istanbul | 33 | 33 | 66/66 | In window · 5 books unavailable or stale |
 | Atlanta | KATL | America/New_York | 33 | 0 | 33/33 | Outside window |
 | Austin | KAUS | America/Chicago | 33 | 33 | 66/66 | Outside window |
 | Beijing | ZBAA | Asia/Shanghai | 22 | 22 | 44/44 | Outside window |
 | Buenos Aires | SAEZ | America/Argentina/Buenos_Aires | 33 | 0 | 33/33 | Outside window |
 | Busan | RKPK | Asia/Seoul | 22 | 0 | 22/22 | Outside window |
-| Cape Town | FACT | Africa/Johannesburg | 33 | 0 | 33/33 | In window |
+| Cape Town | FACT | Africa/Johannesburg | 33 | 0 | 33/33 | In window · 2 books unavailable or stale |
 | Chengdu | ZUUU | Asia/Shanghai | 22 | 22 | 44/44 | Outside window |
 | Chicago | KORD | America/Chicago | 33 | 0 | 33/33 | Outside window |
 | Chongqing | ZUCK | Asia/Shanghai | 22 | 0 | 22/22 | Outside window |
@@ -27,8 +27,8 @@ All dates are included in the high and low counts. Only the market's own local d
 | Helsinki | EFHK | Europe/Helsinki | 33 | 33 | 66/66 | In window |
 | Hong Kong | HKO | Asia/Hong_Kong | 55 | 55 | 110/110 | Outside window |
 | Houston | KHOU | America/Chicago | 33 | 0 | 33/33 | Outside window |
-| Istanbul | LTFM | Europe/Istanbul | 33 | 0 | 33/33 | In window |
-| Jeddah | OEJN | Asia/Riyadh | 33 | 33 | 66/66 | In window |
+| Istanbul | LTFM | Europe/Istanbul | 33 | 0 | 33/33 | In window · 1 books unavailable or stale |
+| Jeddah | OEJN | Asia/Riyadh | 33 | 33 | 66/66 | In window · 3 books unavailable or stale |
 | Jinan | Unverified | Asia/Shanghai | 0 | 0 | 0/0 | No orderable outcomes |
 | Kuala Lumpur | WMKK | Asia/Kuala_Lumpur | 22 | 0 | 22/22 | Outside window |
 | London | EGLC | Europe/London | 33 | 33 | 66/66 | In window |
@@ -60,3 +60,13 @@ All dates are included in the high and low counts. Only the market's own local d
 | Wellington | NZWN | Pacific/Auckland | 22 | 22 | 44/44 | Outside window |
 | Wuhan | ZHHH | Asia/Shanghai | 22 | 0 | 22/22 | Outside window |
 | Zhengzhou | Unverified | Asia/Shanghai | 0 | 0 | 0/0 | No orderable outcomes |
+
+## Latest scan decisions
+
+- no_valid_ask · 200
+- reachable · 51
+- wrong or stale book · 20
+- price · 3
+- already_recorded · 1
+
+[Decision history by UTC day](weather-decisions/)
