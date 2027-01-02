@@ -1,6 +1,6 @@
 # Public trade study
 
-Entries from 2026-12-29T22:56:29+00:00 until 2027-03-29T22:56:29+00:00 UTC. Last active scan day 2027-01-01.
+Entries from 2026-12-29T22:56:29+00:00 until 2027-03-29T22:56:29+00:00 UTC. Last active scan day 2027-01-02.
 
 ## Results by screen
 
