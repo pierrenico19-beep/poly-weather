@@ -2,7 +2,7 @@
 
 48 cities with orderable outcomes · 48 highs · 24 lows · 5 in window with weather
 
-219 distinct events · 2365 orderable outcomes · 2365 books returned.
+219 distinct events · 2343 orderable outcomes · 2343 books returned.
 
 Source event counts overlap and are deduplicated by event ID. daily-temperature 219 · highest-temperature 146 · lowest-temperature 73 · weather 219.
 
@@ -41,13 +41,13 @@ All dates are included in the high and low counts. Only the market's own local d
 | Milan | LIMC | Europe/Rome | 33 | 33 | 66/66 | Outside window |
 | Moscow | UUWW | Europe/Moscow | 33 | 33 | 66/66 | Outside window |
 | Munich | EDDM | Europe/Berlin | 33 | 33 | 66/66 | Outside window |
-| NYC | KLGA | America/New_York | 33 | 33 | 66/66 | Outside window |
+| NYC | KLGA | America/New_York | 22 | 22 | 44/44 | Outside window |
 | Panama City | MPMG | America/Panama | 22 | 0 | 22/22 | Outside window |
 | Paris | LFPB | Europe/Paris | 33 | 33 | 66/66 | Outside window |
 | Qingdao | ZSQD | Asia/Shanghai | 33 | 0 | 33/33 | Outside window |
 | San Francisco | KSFO | America/Los_Angeles | 33 | 0 | 33/33 | In window |
 | Sao Paulo | SBGR | America/Sao_Paulo | 22 | 22 | 44/44 | Outside window |
-| Seattle | KSEA | America/Los_Angeles | 33 | 0 | 33/33 | In window · 5 books unavailable or stale |
+| Seattle | KSEA | America/Los_Angeles | 33 | 0 | 33/33 | In window · 1 books unavailable or stale |
 | Seoul | RKSI | Asia/Seoul | 33 | 33 | 66/66 | Outside window |
 | Shanghai | ZSPD | Asia/Shanghai | 33 | 33 | 66/66 | Outside window |
 | Shenzhen | ZGSZ | Asia/Shanghai | 33 | 33 | 66/66 | Outside window |
