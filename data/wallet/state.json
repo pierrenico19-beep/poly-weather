@@ -20,14 +20,14 @@
   },
   "started": true,
   "v3_coverage": {
-    "scans": 19,
+    "scans": 20,
     "capped": 0,
     "window_truncated": 0,
     "budget_exhausted": 0,
-    "screened": 1208,
-    "eligible_wallets": 1208,
+    "screened": 1267,
+    "eligible_wallets": 1267,
     "failed": 0,
-    "expired_groups": 396,
-    "recorded_groups": 810
+    "expired_groups": 416,
+    "recorded_groups": 846
   }
 }
