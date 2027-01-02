@@ -6,12 +6,13 @@ Each condition is counted once under its first eligible signal. Net returns incl
 
 | Group | Open | Settled | NO wins | Mean break-even | Net | ROI | Worst |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| **All** | 0 | 0 | — | — | $+0.00 | — | $0.00 |
-| All · Under 70¢ | 0 | 0 | — | — | $+0.00 | — | $0.00 |
+| **All** | 1 | 0 | — | — | $+0.00 | — | $0.00 |
+| All · Under 70¢ | 1 | 0 | — | — | $+0.00 | — | $0.00 |
 | All · 70 to <75¢ | 0 | 0 | — | — | $+0.00 | — | $0.00 |
 | All · 75 to 83¢ | 0 | 0 | — | — | $+0.00 | — | $0.00 |
 | All · Over 83 to <90¢ | 0 | 0 | — | — | $+0.00 | — | $0.00 |
-| **A · Observed crossing** | 0 | 0 | — | — | $+0.00 | — | $0.00 |
+| **A · Observed crossing** | 1 | 0 | — | — | $+0.00 | — | $0.00 |
+| A · Under 70¢ | 1 | 0 | — | — | $+0.00 | — | $0.00 |
 | **B · Four-model forecast** | 0 | 0 | — | — | $+0.00 | — | $0.00 |
 
 ## Forecast checks
