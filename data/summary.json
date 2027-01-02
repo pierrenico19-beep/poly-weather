@@ -1,6 +1,5 @@
 {
   "day": "2027-01-02",
   "trial_start": "2026-12-29T22:20:12.014640+00:00",
-  "week_start": "2026-12-28",
-  "pending": "\ud83d\udcca Weather paper \u00b7 2027-01-01 UTC\n0 new paper bets \u00b7 A observed 0 \u00b7 B forecast 0\n0 settled \u00b7 0 wins \u00b7 0 losses \u00b7 0 split\nWin rate \u2014 \u00b7 net $+0.00 \u00b7 0 open\n\nAll time through latest scan\nTotal $+0.00 net \u00b7 0 settled \u00b7 wins \u2014\nAvg entry \u2014 \u00b7 worst $0.00\nA \u00b7 Crossed \u00b7 wins \u2014 \u00b7 $+0.00\nB \u00b7 Forecast \u00b7 wins \u2014 \u00b7 $+0.00\n176 events \u00b7 1892/1892 books \u00b7 15/16 stations \u00d7 4 models \u00b7 2 warnings"
+  "week_start": "2026-12-28"
 }
