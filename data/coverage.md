@@ -2,9 +2,9 @@
 
 48 cities with orderable outcomes · 48 highs · 24 lows · 17 in window with weather
 
-217 distinct events · 2343 orderable outcomes · 2343 books returned.
+216 distinct events · 2332 orderable outcomes · 2332 books returned.
 
-Source event counts overlap and are deduplicated by event ID. daily-temperature 217 · highest-temperature 145 · lowest-temperature 72 · weather 217.
+Source event counts overlap and are deduplicated by event ID. daily-temperature 216 · highest-temperature 144 · lowest-temperature 72 · weather 216.
 
 All dates are included in the high and low counts. Only the market's own local date from 16:00 through midnight can trigger paper entries. Returned books still have to pass quote and depth checks. The table updates when coverage changes. See [run times and individual warnings](https://github.com/pierrenico19-beep/poly-weather/actions).
 
@@ -14,7 +14,7 @@ All dates are included in the high and low counts. Only the market's own local d
 | Ankara | LTAC | Europe/Istanbul | 33 | 33 | 66/66 | Outside window |
 | Atlanta | KATL | America/New_York | 33 | 0 | 33/33 | Outside window |
 | Austin | KAUS | America/Chicago | 33 | 33 | 66/66 | Outside window |
-| Beijing | ZBAA | Asia/Shanghai | 33 | 33 | 66/66 | In window · 1 books unavailable or stale |
+| Beijing | ZBAA | Asia/Shanghai | 33 | 33 | 66/66 | In window |
 | Buenos Aires | SAEZ | America/Argentina/Buenos_Aires | 22 | 0 | 22/22 | Outside window |
 | Busan | RKPK | Asia/Seoul | 33 | 0 | 33/33 | In window |
 | Cape Town | FACT | Africa/Johannesburg | 33 | 0 | 33/33 | Outside window |
@@ -22,7 +22,7 @@ All dates are included in the high and low counts. Only the market's own local d
 | Chicago | KORD | America/Chicago | 33 | 0 | 33/33 | Outside window |
 | Chongqing | ZUCK | Asia/Shanghai | 33 | 0 | 33/33 | In window |
 | Dallas | KDAL | America/Chicago | 33 | 0 | 33/33 | Outside window |
-| Denver | KDEN | America/Denver | 33 | 0 | 33/33 | Outside window |
+| Denver | KDEN | America/Denver | 22 | 0 | 22/22 | Outside window |
 | Guangzhou | ZGGG | Asia/Shanghai | 33 | 0 | 33/33 | In window |
 | Helsinki | EFHK | Europe/Helsinki | 33 | 33 | 66/66 | Outside window |
 | Hong Kong | HKO | Asia/Hong_Kong | 55 | 55 | 110/110 | In window |
