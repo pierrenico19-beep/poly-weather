@@ -1,6 +1,6 @@
 # Daily temperature coverage
 
-48 cities with orderable outcomes · 48 highs · 24 lows · 9 in window with weather
+48 cities with orderable outcomes · 48 highs · 24 lows · 5 in window with weather
 
 219 distinct events · 2365 orderable outcomes · 2365 books returned.
 
@@ -13,20 +13,20 @@ All dates are included in the high and low counts. Only the market's own local d
 | Amsterdam | EHAM | Europe/Amsterdam | 33 | 33 | 66/66 | Outside window |
 | Ankara | LTAC | Europe/Istanbul | 33 | 33 | 66/66 | Outside window |
 | Atlanta | KATL | America/New_York | 33 | 0 | 33/33 | Outside window |
-| Austin | KAUS | America/Chicago | 33 | 33 | 66/66 | In window |
+| Austin | KAUS | America/Chicago | 33 | 33 | 66/66 | Outside window |
 | Beijing | ZBAA | Asia/Shanghai | 33 | 33 | 66/66 | Outside window |
 | Buenos Aires | SAEZ | America/Argentina/Buenos_Aires | 22 | 0 | 22/22 | Outside window |
 | Busan | RKPK | Asia/Seoul | 33 | 0 | 33/33 | Outside window |
 | Cape Town | FACT | Africa/Johannesburg | 33 | 0 | 33/33 | Outside window |
 | Chengdu | ZUUU | Asia/Shanghai | 33 | 33 | 66/66 | Outside window |
-| Chicago | KORD | America/Chicago | 33 | 0 | 33/33 | In window · 2 books unavailable or stale |
+| Chicago | KORD | America/Chicago | 33 | 0 | 33/33 | Outside window |
 | Chongqing | ZUCK | Asia/Shanghai | 33 | 0 | 33/33 | Outside window |
-| Dallas | KDAL | America/Chicago | 33 | 0 | 33/33 | In window |
-| Denver | KDEN | America/Denver | 33 | 0 | 33/33 | In window · 1 books unavailable or stale |
+| Dallas | KDAL | America/Chicago | 33 | 0 | 33/33 | Outside window |
+| Denver | KDEN | America/Denver | 33 | 0 | 33/33 | In window |
 | Guangzhou | ZGGG | Asia/Shanghai | 33 | 0 | 33/33 | Outside window |
 | Helsinki | EFHK | Europe/Helsinki | 33 | 33 | 66/66 | Outside window |
 | Hong Kong | HKO | Asia/Hong_Kong | 55 | 55 | 110/110 | Outside window |
-| Houston | KHOU | America/Chicago | 33 | 0 | 33/33 | In window · 1 books unavailable or stale |
+| Houston | KHOU | America/Chicago | 33 | 0 | 33/33 | Outside window |
 | Istanbul | LTFM | Europe/Istanbul | 33 | 0 | 33/33 | Outside window |
 | Jeddah | OEJN | Asia/Riyadh | 33 | 33 | 66/66 | Outside window |
 | Jinan | Unverified | Asia/Shanghai | 0 | 0 | 0/0 | No orderable outcomes |
@@ -36,7 +36,7 @@ All dates are included in the high and low counts. Only the market's own local d
 | Lucknow | VILK | Asia/Kolkata | 33 | 0 | 33/33 | Outside window |
 | Madrid | LEMD | Europe/Madrid | 33 | 0 | 33/33 | Outside window |
 | Manila | RPLL | Asia/Manila | 33 | 0 | 33/33 | Outside window |
-| Mexico City | MMMX | America/Mexico_City | 33 | 33 | 66/66 | Weather unavailable |
+| Mexico City | MMMX | America/Mexico_City | 33 | 33 | 66/66 | Outside window |
 | Miami | KMIA | America/New_York | 33 | 33 | 66/66 | Outside window |
 | Milan | LIMC | Europe/Rome | 33 | 33 | 66/66 | Outside window |
 | Moscow | UUWW | Europe/Moscow | 33 | 33 | 66/66 | Outside window |
@@ -47,7 +47,7 @@ All dates are included in the high and low counts. Only the market's own local d
 | Qingdao | ZSQD | Asia/Shanghai | 33 | 0 | 33/33 | Outside window |
 | San Francisco | KSFO | America/Los_Angeles | 33 | 0 | 33/33 | In window |
 | Sao Paulo | SBGR | America/Sao_Paulo | 22 | 22 | 44/44 | Outside window |
-| Seattle | KSEA | America/Los_Angeles | 33 | 0 | 33/33 | In window · 1 books unavailable or stale |
+| Seattle | KSEA | America/Los_Angeles | 33 | 0 | 33/33 | In window · 5 books unavailable or stale |
 | Seoul | RKSI | Asia/Seoul | 33 | 33 | 66/66 | Outside window |
 | Shanghai | ZSPD | Asia/Shanghai | 33 | 33 | 66/66 | Outside window |
 | Shenzhen | ZGSZ | Asia/Shanghai | 33 | 33 | 66/66 | Outside window |
