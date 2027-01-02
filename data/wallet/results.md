@@ -4,9 +4,9 @@ Entries from 2026-12-29T22:56:29+00:00 until 2027-03-29T22:56:29+00:00 UTC. Last
 
 ## V3 sampling
 
-Scans 12 · 0 truncated · 0 hit the account cap · 0 stopped early
+Scans 13 · 0 truncated · 0 hit the account cap · 0 stopped early
 
-797 of 797 eligible account checks attempted on complete samples · 0 failed · 286 expired groups filtered · 591 previously decided groups filtered. Windows overlap. Counts include repeat observations.
+860 of 860 eligible account checks attempted on complete samples · 0 failed · 298 expired groups filtered · 626 previously decided groups filtered. Windows overlap. Counts include repeat observations.
 
 ## Open political exposure
 
