@@ -10,7 +10,7 @@ All dates are included in the high and low counts. Only the market's own local d
 
 | City | Station | Local time zone | High buckets | Low buckets | Books / orderable | Status |
 |---|---|---|---:|---:|---:|---|
-| Amsterdam | EHAM | Europe/Amsterdam | 33 | 33 | 66/66 | In window |
+| Amsterdam | EHAM | Europe/Amsterdam | 33 | 33 | 66/66 | In window · 1 books unavailable or stale |
 | Ankara | LTAC | Europe/Istanbul | 33 | 33 | 66/66 | In window |
 | Atlanta | KATL | America/New_York | 33 | 0 | 33/33 | Outside window |
 | Austin | KAUS | America/Chicago | 33 | 33 | 66/66 | Outside window |
@@ -28,7 +28,7 @@ All dates are included in the high and low counts. Only the market's own local d
 | Hong Kong | HKO | Asia/Hong_Kong | 55 | 55 | 110/110 | Outside window |
 | Houston | KHOU | America/Chicago | 33 | 0 | 33/33 | Outside window |
 | Istanbul | LTFM | Europe/Istanbul | 33 | 0 | 33/33 | In window |
-| Jeddah | OEJN | Asia/Riyadh | 33 | 33 | 66/66 | In window |
+| Jeddah | OEJN | Asia/Riyadh | 33 | 33 | 66/66 | In window · 3 books unavailable or stale |
 | Jinan | Unverified | Asia/Shanghai | 0 | 0 | 0/0 | No orderable outcomes |
 | Kuala Lumpur | WMKK | Asia/Kuala_Lumpur | 33 | 0 | 33/33 | Outside window |
 | London | EGLC | Europe/London | 33 | 33 | 66/66 | In window |
@@ -56,7 +56,7 @@ All dates are included in the high and low counts. Only the market's own local d
 | Tel Aviv | LLBG | Asia/Jerusalem | 33 | 0 | 33/33 | In window |
 | Tokyo | RJTT | Asia/Tokyo | 22 | 22 | 44/44 | Outside window |
 | Toronto | CYYZ | America/Toronto | 33 | 0 | 33/33 | Outside window |
-| Warsaw | EPWA | Europe/Warsaw | 33 | 33 | 66/66 | In window |
+| Warsaw | EPWA | Europe/Warsaw | 33 | 33 | 66/66 | In window · 5 books unavailable or stale |
 | Wellington | NZWN | Pacific/Auckland | 22 | 22 | 44/44 | Outside window |
 | Wuhan | ZHHH | Asia/Shanghai | 33 | 0 | 33/33 | Outside window |
 | Zhengzhou | Unverified | Asia/Shanghai | 0 | 0 | 0/0 | No orderable outcomes |
